@@ -255,6 +255,17 @@ def increment_scan_skipped_count(session: Session, scan_id: int, amount: int = 1
     )
 
 
+def increment_scan_not_assessable_count(session: Session, scan_id: int) -> None:
+    """Increment the not-assessable count for a scan."""
+    session.execute(
+        text(
+            "UPDATE scan SET not_assessable_count = not_assessable_count + 1 "
+            "WHERE id = :scan_id"
+        ),
+        {"scan_id": scan_id},
+    )
+
+
 def update_scan_result(
     session: Session,
     result_id: int,

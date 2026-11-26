@@ -16,6 +16,7 @@ from worker.db import (
     increment_scan_progress,
     increment_scan_error_count,
     increment_scan_skipped_count,
+    increment_scan_not_assessable_count,
     update_scan_result,
     finalize_scan_if_complete,
 )
@@ -175,8 +176,17 @@ def run_scan(scan_id: int) -> dict:
                 version=scan["version"],
             )
             dispatched += 1
+        elif status == "manual":
+            with get_db_session() as session:
+                update_scan_result(
+                    session,
+                    result_id=result["id"],
+                    status="not_assessable",
+                    message="This control requires manual assessment.",
+                )
+                increment_scan_not_assessable_count(session, scan_id)
         else:
-            # Skip non-ready controls (deferred, blocked, manual, not_started)
+            # Skip non-ready controls (deferred, blocked, not_started)
             with get_db_session() as session:
                 update_scan_result(
                     session,
