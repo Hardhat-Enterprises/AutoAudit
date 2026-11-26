@@ -1,4 +1,5 @@
 from contextlib import nullcontext
+from decimal import Decimal
 from unittest.mock import Mock
 
 import pytest
@@ -124,3 +125,63 @@ def test_scan_counts_match_saved_results():
 
         assert set(breakdown) == set(statuses)
         assert {status: totals[f"{status}_count"] for status in breakdown} == breakdown
+
+def test_run_scan_with_no_pending_controls_sets_null_score(monkeypatch):
+    session = Mock()
+    update_status = Mock()
+    monkeypatch.setattr(tasks, "get_db_session", lambda: nullcontext(session))
+    monkeypatch.setattr(tasks, "get_scan", Mock(return_value={"id": 42}))
+    monkeypatch.setattr(tasks, "get_pending_scan_results", Mock(return_value=[]))
+    monkeypatch.setattr(tasks, "update_scan_status", update_status)
+
+    result = tasks.run_scan.run(42)
+
+    assert result["status"] == "completed"
+    assert update_status.call_args.kwargs["status"] == "completed"
+    assert update_status.call_args.kwargs["compliance_score"] is None
+
+
+@pytest.mark.parametrize(
+    ("passed", "failed", "expected_score"),
+    [
+        (0, 0, None),
+        (2, 1, Decimal("66.67")),
+        (0, 3, Decimal("0.00")),
+    ],
+)
+def test_finalize_scan_writes_compliance_score(passed, failed, expected_score):
+    session = Mock()
+    pending_results = Mock()
+    pending_results.scalar.return_value = 0
+    scan_result = Mock()
+    scan_result.fetchone.return_value = Mock(
+        status="running", passed_count=passed, failed_count=failed
+    )
+    session.execute.side_effect = [pending_results, scan_result, Mock()]
+
+    assert db.finalize_scan_if_complete(session, 42) is True
+    assert session.execute.call_args.args[1] == {
+        "scan_id": 42,
+        "compliance_score": expected_score,
+    }
+
+
+def test_update_scan_status_clears_score_only_when_requested():
+    engine = create_engine("sqlite://")
+    with Session(engine) as session:
+        session.execute(text("""
+            CREATE TABLE scan (
+                id INTEGER PRIMARY KEY,
+                status TEXT NOT NULL,
+                compliance_score NUMERIC
+            )
+        """))
+        session.execute(text("INSERT INTO scan VALUES (42, 'pending', 75)"))
+
+        read_score = text("SELECT compliance_score FROM scan WHERE id = 42")
+
+        db.update_scan_status(session, 42, status="running")
+        assert session.execute(read_score).scalar_one() == 75
+
+        db.update_scan_status(session, 42, status="completed", compliance_score=None)
+        assert session.execute(read_score).scalar_one() is None

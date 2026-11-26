@@ -35,6 +35,7 @@ import json
 from contextlib import contextmanager
 from datetime import datetime
 from decimal import Decimal
+from types import EllipsisType
 from typing import Generator
 
 from cryptography.fernet import Fernet
@@ -183,7 +184,7 @@ def update_scan_status(
     failed_count: int | None = None,
     skipped_count: int | None = None,
     error_count: int | None = None,
-    compliance_score: Decimal | None = None,
+    compliance_score: Decimal | None | EllipsisType = ...,
     notes: str | None = None,
 ) -> None:
     """Update scan status and optionally other fields."""
@@ -208,7 +209,7 @@ def update_scan_status(
     if error_count is not None:
         updates.append("error_count = :error_count")
         params["error_count"] = error_count
-    if compliance_score is not None:
+    if compliance_score is not ...:
         updates.append("compliance_score = :compliance_score")
         params["compliance_score"] = compliance_score
     if notes is not None:
@@ -328,10 +329,9 @@ def finalize_scan_if_complete(session: Session, scan_id: int) -> bool:
     failed = row.failed_count or 0
     total = passed + failed
 
-    if total > 0:
-        compliance_score = Decimal(str(round(passed / total * 100, 2)))
-    else:
-        compliance_score = Decimal("0.00")
+    compliance_score = (
+        Decimal(str(round(passed / total * 100, 2))) if total > 0 else None
+    )
 
     # Update scan to completed
     session.execute(

@@ -3,7 +3,6 @@
 import asyncio
 import json
 from datetime import datetime
-from decimal import Decimal
 from pathlib import Path
 
 from worker.celery_app import celery_app
@@ -90,7 +89,7 @@ def run_scan(scan_id: int) -> dict:
                 scan_id,
                 status="completed",
                 finished_at=datetime.utcnow(),
-                compliance_score=Decimal("100.00"),
+                compliance_score=None,
             )
             session.commit()
         return {"scan_id": scan_id, "status": "completed", "total_pending": 0}
