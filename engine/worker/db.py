@@ -38,7 +38,7 @@ from decimal import Decimal
 from typing import Generator
 
 from cryptography.fernet import Fernet
-from sqlalchemy import create_engine, text
+from sqlalchemy import column, create_engine, table, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from worker.config import settings
@@ -220,49 +220,28 @@ def update_scan_status(
         params,
     )
 
-
-def increment_scan_progress(
-    session: Session,
-    scan_id: int,
-    passed: bool,
+def increment_scan_count(
+    session: Session, scan_id: int, status: str, amount: int = 1
 ) -> None:
-    """Increment the passed or failed count for a scan."""
-    if passed:
-        session.execute(
-            text("UPDATE scan SET passed_count = passed_count + 1 WHERE id = :scan_id"),
-            {"scan_id": scan_id},
-        )
-    else:
-        session.execute(
-            text("UPDATE scan SET failed_count = failed_count + 1 WHERE id = :scan_id"),
-            {"scan_id": scan_id},
-        )
+    """Increment the counter for a terminal scan result status."""
+    counter_names = {
+        "passed": "passed_count",
+        "failed": "failed_count",
+        "error": "error_count",
+        "skipped": "skipped_count",
+        "indeterminate": "indeterminate_count",
+        "not_assessable": "not_assessable_count",
+    }
+    counter_name = counter_names.get(status)
+    if counter_name is None:
+        raise ValueError(f"No scan counter for status {status!r}")
 
-
-def increment_scan_error_count(session: Session, scan_id: int) -> None:
-    """Increment the error count for a scan."""
+    scan_table = table("scan", column("id"), column(counter_name))
+    counter = scan_table.c[counter_name]
     session.execute(
-        text("UPDATE scan SET error_count = error_count + 1 WHERE id = :scan_id"),
-        {"scan_id": scan_id},
-    )
-
-
-def increment_scan_skipped_count(session: Session, scan_id: int, amount: int = 1) -> None:
-    """Increment the skipped count for a scan."""
-    session.execute(
-        text("UPDATE scan SET skipped_count = skipped_count + :amount WHERE id = :scan_id"),
-        {"scan_id": scan_id, "amount": amount},
-    )
-
-
-def increment_scan_not_assessable_count(session: Session, scan_id: int) -> None:
-    """Increment the not-assessable count for a scan."""
-    session.execute(
-        text(
-            "UPDATE scan SET not_assessable_count = not_assessable_count + 1 "
-            "WHERE id = :scan_id"
-        ),
-        {"scan_id": scan_id},
+        update(scan_table)
+        .where(scan_table.c.id == scan_id)
+        .values({counter: counter + amount})
     )
 
 
