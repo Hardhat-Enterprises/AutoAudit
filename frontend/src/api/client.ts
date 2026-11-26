@@ -422,15 +422,48 @@ export type ScanReadinessResponse = {
   checks: ScanReadinessCheck[];
 };
 
+type ScanStatusCounts = {
+  skipped_count?: number;
+  indeterminate_count?: number;
+  not_assessable_count?: number;
+};
+
+function addUnscoredToSkipped<T extends ScanStatusCounts>(scan: T) {
+  return {
+    ...scan,
+    skipped_count:
+      (scan.skipped_count ?? 0) +
+      (scan.indeterminate_count ?? 0) +
+      (scan.not_assessable_count ?? 0),
+  };
+}
+
 export async function getScans(token: AuthToken): Promise<any> {
-  return fetchWithAuth("/v1/scans/", token);
+  const scans = await fetchWithAuth<ScanStatusCounts[]>("/v1/scans/", token);
+  return scans.map(addUnscoredToSkipped);
 }
 
 export async function getScan(
   token: AuthToken,
   id: string | number,
 ): Promise<any> {
-  return fetchWithAuth(`/v1/scans/${id}`, token);
+  const scan = await fetchWithAuth<
+    ScanStatusCounts & { results?: { status: string }[] | null }
+  >(`/v1/scans/${id}`, token);
+  const scanWithCounts = addUnscoredToSkipped(scan);
+
+  if (scan.results == null) {
+    return scanWithCounts;
+  }
+
+  return {
+    ...scanWithCounts,
+    results: scan.results.map((result) =>
+      result.status === "indeterminate" || result.status === "not_assessable"
+        ? { ...result, status: "skipped" }
+        : result,
+    ),
+  };
 }
 
 export async function createScan(
