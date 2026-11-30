@@ -46,7 +46,7 @@ The worker sets these itself, so a policy should never return them:
 | Status           | Set by the worker when                                                      |
 | ---------------- | --------------------------------------------------------------------------- |
 | `not_assessable` | The control is marked `manual` in metadata, so only a person can check it   |
-| `skipped`        | The control isn't built yet (`not_started`, `deferred`, `blocked`)          |
+| `skipped`        | The control isn't run in this scan                                          |
 | `error`          | Collection or evaluation failed, or the policy didn't return a valid status |
 
 ## The default is null, not failed
