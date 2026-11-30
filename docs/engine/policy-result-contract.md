@@ -43,11 +43,11 @@ Only return `passed` or `failed` when the evidence is conclusive. If you're not 
 
 The worker sets these itself, so a policy should never return them:
 
-| Status           | Set by the worker when                                                      |
-| ---------------- | --------------------------------------------------------------------------- |
-| `not_assessable` | The control is marked `manual` in metadata, so only a person can check it   |
-| `skipped`        | The control isn't run in this scan                                          |
-| `error`          | Collection or evaluation failed, or the policy didn't return a valid status |
+| Status           | Set by the worker when                                                                                                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `not_assessable` | The control is marked `manual` in metadata, so only a person can check it. Until TEAM-016 is in, these are saved as `skipped` |
+| `skipped`        | The control isn't run in this scan                                                                                            |
+| `error`          | Collection or evaluation failed, or the policy didn't return a valid status                                                   |
 
 ## The default is null, not failed
 
@@ -68,16 +68,16 @@ Missing evidence is not a gap in the policy. Handle it with its own rule that re
 
 ## How the worker reads the result
 
-This is how the worker reads results once TEAM-015 is merged. Until then it only reads `compliant`.
+This is how the worker reads a policy's result.
 
-| The policy returns                                      | The worker saves |
-| ------------------------------------------------------- | ---------------- |
-| `status` is `passed`, `failed` or `indeterminate`       | That status      |
-| `status` is `null`, because no rule matched             | `error`          |
-| `status` is anything else, like `"pass"` or `"skipped"` | `error`          |
-| No `status` field, and `compliant: true`                | `passed`         |
-| No `status` field, and `compliant: false`               | `failed`         |
-| No `status` field, and `compliant` is missing or `null` | `error`          |
+| The policy returns                                                          | The worker saves |
+| --------------------------------------------------------------------------- | ---------------- |
+| `status` is `passed`, `failed` or `indeterminate`                           | That status      |
+| `status` is `null`, because no rule matched                                 | `error`          |
+| `status` is anything else, like `"pass"` or `"skipped"`                     | `error`          |
+| No `status` field, and `compliant: true`                                    | `passed`         |
+| No `status` field, and `compliant: false`                                   | `failed`         |
+| No `status` field, and `compliant` is missing, `null` or not `true`/`false` | `error`          |
 
 The last three rows are for policies that haven't been migrated yet. `true` and `false` work as they do today. A missing or `null` `compliant` used to count as a fail, and is now an error.
 
@@ -85,7 +85,7 @@ Once a policy returns `status`, the worker ignores `compliant`. When you migrate
 
 ### Reason
 
-The worker doesn't save `reason` yet. That comes in TEAM-025 (sprint 3), which also makes an indeterminate result without a valid reason an error. Add `reason` when you migrate a policy anyway, so each policy only needs migrating once. Fixtures check it now, so it's tested before the worker uses it.
+The worker doesn't save `reason` yet. That comes in TEAM-025 (sprint 3), which also makes an indeterminate result without a valid reason an error. Add `reason` when you migrate a policy anyway, so each policy only needs migrating once. Once TEAM-029 is in, fixtures check it, so it's tested before the worker uses it.
 
 ## Example policy
 
@@ -152,4 +152,4 @@ If `feature_enabled` came back as something unexpected, like a string, no rule m
 
 ## Fixtures
 
-Fixtures expect `status`, and `reason` when the status is indeterminate, instead of `compliant`. Old fixtures that expect `compliant` keep working until their policy is migrated. See [compliance engine verification](compliance-engine-verification.md).
+Once TEAM-029 is in, fixtures expect `status`, and `reason` when the status is indeterminate, instead of `compliant`. Until then, fixtures can only check `compliant`. Old fixtures that expect `compliant` keep working until their policy is migrated. See [compliance engine verification](compliance-engine-verification.md).
