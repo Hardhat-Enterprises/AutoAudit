@@ -292,7 +292,11 @@ def evaluate_control(
                     session,
                     result_id=result_id,
                     status="error",
-                    message=message or INVALID_RESULT_MESSAGE,
+                    message=(
+                        f"{INVALID_RESULT_MESSAGE}. Policy message: {message}"
+                        if message
+                        else INVALID_RESULT_MESSAGE
+                    ),
                     evidence=result.get("details"),
                 )
                 increment_scan_count(session, scan_id, "error")
