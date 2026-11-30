@@ -16,6 +16,11 @@ from worker.db import (
     update_scan_result,
     finalize_scan_if_complete,
 )
+from worker.policy_result import (
+    DEFAULT_MESSAGES,
+    INVALID_RESULT_MESSAGE,
+    resolve_policy_status,
+)
 
 
 def load_metadata(framework: str, benchmark: str, version: str) -> dict:
@@ -273,28 +278,33 @@ def evaluate_control(
             )
         )
 
+        status = resolve_policy_status(result)
+        if not isinstance(result, dict):
+            result = {}
+        message = result.get("message")
+
         # Update database based on result
         with get_db_session() as session:
-            if result.get("compliant", False):
-                # Control passed
+            if status is None:
+                # No rule matched, or the policy returned something invalid.
+                # That's a bug in the policy, not a failed control.
                 update_scan_result(
                     session,
                     result_id=result_id,
-                    status="passed",
-                    message=result.get("message", "Control is compliant"),
+                    status="error",
+                    message=message or INVALID_RESULT_MESSAGE,
                     evidence=result.get("details"),
                 )
-                increment_scan_count(session, scan_id, "passed")
+                increment_scan_count(session, scan_id, "error")
             else:
-                # Control failed
                 update_scan_result(
                     session,
                     result_id=result_id,
-                    status="failed",
-                    message=result.get("message", "Control is non-compliant"),
+                    status=status,
+                    message=message or DEFAULT_MESSAGES[status],
                     evidence=result.get("details"),
                 )
-                increment_scan_count(session, scan_id, "failed")
+                increment_scan_count(session, scan_id, status)
 
             # Check if this was the last control and finalize scan if complete
             finalize_scan_if_complete(session, scan_id)
@@ -302,8 +312,8 @@ def evaluate_control(
 
         return {
             "control_id": control_id,
-            "compliant": result.get("compliant", False),
-            "message": result.get("message"),
+            "status": status or "error",
+            "message": message,
         }
 
     except Exception as exc:
@@ -326,7 +336,7 @@ def evaluate_control(
 
             return {
                 "control_id": control_id,
-                "compliant": None,
+                "status": "error",
                 "error": str(exc),
             }
 
