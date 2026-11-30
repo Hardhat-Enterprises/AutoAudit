@@ -2,6 +2,8 @@
 
 What a Rego policy returns, and what the worker does with it.
 
+Read this before migrating a policy to the new statuses (TEAM-017, 018 and 020).
+
 Policies used to return only `compliant: true/false`, with `false` as the default. That meant "we couldn't tell" came out as a fail. This contract adds `status`, so a policy can say passed, failed or indeterminate, and `reason`, so an indeterminate result says why.
 
 ## The result object
