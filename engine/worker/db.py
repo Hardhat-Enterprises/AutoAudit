@@ -74,7 +74,7 @@ _fernet: Fernet | None = None
 
 def get_fernet() -> Fernet:
     """Get or create Fernet instance for credential decryption."""
-    global _fernet
+    global _fernet  # pylint: disable=global-statement
     if _fernet is None:
         if not settings.ENCRYPTION_KEY:
             raise ValueError("ENCRYPTION_KEY environment variable is required")

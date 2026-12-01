@@ -35,7 +35,7 @@ def load_metadata(framework: str, benchmark: str, version: str) -> dict:
     if not metadata_path.exists():
         raise FileNotFoundError(f"Metadata not found: {metadata_path}")
 
-    with open(metadata_path) as f:
+    with open(metadata_path, encoding="utf-8") as f:
         return json.load(f)
 
 
