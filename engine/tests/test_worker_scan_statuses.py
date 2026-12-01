@@ -1,3 +1,5 @@
+"""Tests for worker scan statuses, counters, and compliance scores."""
+
 from contextlib import nullcontext
 from decimal import Decimal
 from unittest.mock import Mock
@@ -21,6 +23,7 @@ from worker import db, tasks
 def test_run_scan_maps_non_ready_controls(
     monkeypatch, automation_status, expected_status
 ):
+    """Check result statuses and counters for non-ready controls."""
     session = Mock()
     monkeypatch.setattr(tasks, "get_db_session", lambda: nullcontext(session))
     monkeypatch.setattr(
@@ -75,6 +78,7 @@ def test_run_scan_maps_non_ready_controls(
 
 
 def test_scan_counts_match_saved_results():
+    """Check that scan counters match the saved results."""
     engine = create_engine("sqlite://")
     statuses = (
         "passed", "failed", "error", "skipped",
@@ -127,6 +131,7 @@ def test_scan_counts_match_saved_results():
         assert {status: totals[f"{status}_count"] for status in breakdown} == breakdown
 
 def test_run_scan_with_no_pending_controls_sets_null_score(monkeypatch):
+    """Check that a scan with no pending controls stores a null score."""
     session = Mock()
     update_status = Mock()
     monkeypatch.setattr(tasks, "get_db_session", lambda: nullcontext(session))
@@ -150,6 +155,7 @@ def test_run_scan_with_no_pending_controls_sets_null_score(monkeypatch):
     ],
 )
 def test_finalize_scan_writes_compliance_score(passed, failed, expected_score):
+    """Check null, rounded, and zero scores when a scan finishes."""
     session = Mock()
     pending_results = Mock()
     pending_results.scalar.return_value = 0
@@ -167,6 +173,7 @@ def test_finalize_scan_writes_compliance_score(passed, failed, expected_score):
 
 
 def test_update_scan_status_clears_score_only_when_requested():
+    """Check that an explicit null clears the saved score."""
     engine = create_engine("sqlite://")
     with Session(engine) as session:
         session.execute(text("""

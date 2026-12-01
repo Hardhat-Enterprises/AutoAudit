@@ -229,8 +229,9 @@ describe("scan status compatibility", () => {
 
     const scans = await getScans("token");
 
-    expect(scans.map((scan: { skipped_count: number }) => scan.skipped_count))
-      .toEqual([6, 4]);
+    expect(
+      scans.map((scan: { skipped_count: number }) => scan.skipped_count),
+    ).toEqual([6, 4]);
   });
 
   it("maps both new result statuses to skipped in scan detail", async () => {
