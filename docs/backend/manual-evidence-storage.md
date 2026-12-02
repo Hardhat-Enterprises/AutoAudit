@@ -8,7 +8,7 @@ As agreed with the backend lead, evidence is linked directly to the control ID (
 
 ## Endpoints
 
-All endpoints require a logged-in user and are mounted under `/v1`.
+All endpoints require a logged-in user with the **auditor or admin** role (viewers get 403), the same rule as the other write endpoints such as creating scans. They are mounted under `/v1`.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -22,15 +22,16 @@ An unknown `control_id` returns 404. Supported controls are listed in `ALLOWED_C
 
 - Allowed file types are the same as the evidence scanner (`ingestion_service.ALLOWED_EXTENSIONS`, which includes `.docx`; macro-enabled `.docm` stays blocked).
 - Maximum size is 10 MB. Empty files are rejected. Rejections return 400.
-- Each upload stores a SHA-256 hash of the file.
+- Each upload stores a SHA-256 hash of the original file.
+- File contents are **encrypted at rest** with Fernet (`app/services/encryption.py`, the same `ENCRYPTION_KEY` used by the existing evidence feature) and decrypted only on download. The hash and size are of the original file.
 - Only the user who uploaded a file can list or download it. Other users get an empty list or a 404.
 - Downloads are served as an attachment with a sanitised filename and `X-Content-Type-Options: nosniff`.
 
 ## Database
 
-Table `manual_control_evidence` (migration `3f9a1c7d5b20`): `id`, `user_id` (FK, cascade delete), `control_id` (indexed), `source_filename`, `sha256`, `size_bytes`, `file_bytes`, `status` (default `pending_review`), `created_at`.
+Table `manual_control_evidence` (migration `3f9a1c7d5b20`): `id`, `user_id` (FK, cascade delete), `control_id` (indexed), `source_filename`, `sha256`, `size_bytes`, `file_bytes_encrypted`, `status` (default `pending_review`), `created_at`.
 
-File contents are stored in the database (`file_bytes`) for simplicity. If evidence volume grows, moving to object storage is a future option.
+File contents are stored in the database (`file_bytes_encrypted`) for simplicity. If evidence volume grows, moving to object storage is a future option.
 
 ## Not included yet
 
@@ -40,4 +41,4 @@ File contents are stored in the database (`file_bytes`) for simplicity. If evide
 
 ## Tests
 
-`backend-api/tests/test_manual_evidence.py` covers authentication, upload and list, download, unknown control, empty, disallowed and oversized files, and the owner-only check.
+`backend-api/tests/test_manual_evidence.py` covers authentication, the viewer restriction, upload and list, download, unknown control, empty, disallowed and oversized files, the owner-only check, and encryption at rest.

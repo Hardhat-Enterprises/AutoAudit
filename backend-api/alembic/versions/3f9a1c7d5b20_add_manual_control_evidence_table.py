@@ -28,7 +28,7 @@ def upgrade() -> None:
         sa.Column("source_filename", sa.String(length=512), nullable=False),
         sa.Column("sha256", sa.String(length=64), nullable=False),
         sa.Column("size_bytes", sa.Integer(), nullable=False),
-        sa.Column("file_bytes", sa.LargeBinary(), nullable=False),
+        sa.Column("file_bytes_encrypted", sa.LargeBinary(), nullable=False),
         sa.Column(
             "status",
             sa.String(length=25),

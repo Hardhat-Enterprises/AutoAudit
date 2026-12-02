@@ -5,17 +5,19 @@ import os
 import re
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from cryptography.fernet import InvalidToken
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
-from app.core.auth import get_current_user
+from app.core.permissions import require_auditor_or_above
 from app.db.session import get_async_session
 from app.ingestion_service import MAX_FILE_SIZE_BYTES, validate_file_extension
 from app.models.manual_control_evidence import ManualControlEvidence
 from app.models.user import User
 from app.schemas.manual_control_evidence import ManualControlEvidenceRead
+from app.services.encryption import decrypt_bytes, encrypt_bytes
 
 router = APIRouter(prefix="/manual-evidence", tags=["Manual Evidence"])
 
@@ -45,10 +47,10 @@ def _safe_filename(name: str) -> str:
 async def upload_manual_evidence(
     control_id: str,
     evidence: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_auditor_or_above),
     db: AsyncSession = Depends(get_async_session),
 ):
-    """Upload an evidence file for a manual control."""
+    """Upload an evidence file for a manual control (auditor or admin)."""
     _check_control(control_id)
 
     filename = evidence.filename or ""
@@ -75,7 +77,7 @@ async def upload_manual_evidence(
         source_filename=filename[:512],
         sha256=hashlib.sha256(content).hexdigest(),
         size_bytes=len(content),
-        file_bytes=content,
+        file_bytes_encrypted=encrypt_bytes(content),
     )
     db.add(record)
     await db.commit()
@@ -86,14 +88,14 @@ async def upload_manual_evidence(
 @router.get("/{control_id}", response_model=list[ManualControlEvidenceRead])
 async def list_manual_evidence(
     control_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_auditor_or_above),
     db: AsyncSession = Depends(get_async_session),
 ):
     """List the current user's evidence for a manual control."""
     _check_control(control_id)
     result = await db.execute(
         select(ManualControlEvidence)
-        .options(defer(ManualControlEvidence.file_bytes))
+        .options(defer(ManualControlEvidence.file_bytes_encrypted))
         .where(
             ManualControlEvidence.control_id == control_id,
             ManualControlEvidence.user_id == current_user.id,
@@ -107,7 +109,7 @@ async def list_manual_evidence(
 async def download_manual_evidence(
     control_id: str,
     evidence_id: int,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_auditor_or_above),
     db: AsyncSession = Depends(get_async_session),
 ):
     """Download a stored evidence file. Only the uploader can access it."""
@@ -123,8 +125,15 @@ async def download_manual_evidence(
     if record is None:
         raise HTTPException(status_code=404, detail="Evidence not found")
 
+    try:
+        content = decrypt_bytes(record.file_bytes_encrypted)
+    except InvalidToken:
+        raise HTTPException(
+            status_code=500, detail="Stored evidence could not be decrypted"
+        )
+
     return Response(
-        content=record.file_bytes,
+        content=content,
         media_type="application/octet-stream",
         headers={
             "Content-Disposition": f'attachment; filename="{_safe_filename(record.source_filename)}"',

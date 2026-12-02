@@ -30,7 +30,8 @@ class ManualControlEvidence(Base):
     source_filename: Mapped[str] = mapped_column(String(512), nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
-    file_bytes: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    # Fernet-encrypted file contents (see app/services/encryption.py).
+    file_bytes_encrypted: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     status: Mapped[str] = mapped_column(
         String(25), nullable=False, default="pending_review", server_default="pending_review"
     )
