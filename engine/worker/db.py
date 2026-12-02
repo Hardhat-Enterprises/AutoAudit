@@ -35,10 +35,11 @@ import json
 from contextlib import contextmanager
 from datetime import datetime
 from decimal import Decimal
+from types import EllipsisType
 from typing import Generator
 
 from cryptography.fernet import Fernet
-from sqlalchemy import create_engine, text
+from sqlalchemy import column, create_engine, table, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from worker.config import settings
@@ -73,7 +74,7 @@ _fernet: Fernet | None = None
 
 def get_fernet() -> Fernet:
     """Get or create Fernet instance for credential decryption."""
-    global _fernet
+    global _fernet  # pylint: disable=global-statement
     if _fernet is None:
         if not settings.ENCRYPTION_KEY:
             raise ValueError("ENCRYPTION_KEY environment variable is required")
@@ -183,7 +184,7 @@ def update_scan_status(
     failed_count: int | None = None,
     skipped_count: int | None = None,
     error_count: int | None = None,
-    compliance_score: Decimal | None = None,
+    compliance_score: Decimal | None | EllipsisType = ...,
     notes: str | None = None,
 ) -> None:
     """Update scan status and optionally other fields."""
@@ -208,7 +209,7 @@ def update_scan_status(
     if error_count is not None:
         updates.append("error_count = :error_count")
         params["error_count"] = error_count
-    if compliance_score is not None:
+    if compliance_score is not ...:
         updates.append("compliance_score = :compliance_score")
         params["compliance_score"] = compliance_score
     if notes is not None:
@@ -220,38 +221,28 @@ def update_scan_status(
         params,
     )
 
-
-def increment_scan_progress(
-    session: Session,
-    scan_id: int,
-    passed: bool,
+def increment_scan_count(
+    session: Session, scan_id: int, status: str, amount: int = 1
 ) -> None:
-    """Increment the passed or failed count for a scan."""
-    if passed:
-        session.execute(
-            text("UPDATE scan SET passed_count = passed_count + 1 WHERE id = :scan_id"),
-            {"scan_id": scan_id},
-        )
-    else:
-        session.execute(
-            text("UPDATE scan SET failed_count = failed_count + 1 WHERE id = :scan_id"),
-            {"scan_id": scan_id},
-        )
+    """Increment the counter for a terminal scan result status."""
+    counter_names = {
+        "passed": "passed_count",
+        "failed": "failed_count",
+        "error": "error_count",
+        "skipped": "skipped_count",
+        "indeterminate": "indeterminate_count",
+        "not_assessable": "not_assessable_count",
+    }
+    counter_name = counter_names.get(status)
+    if counter_name is None:
+        raise ValueError(f"No scan counter for status {status!r}")
 
-
-def increment_scan_error_count(session: Session, scan_id: int) -> None:
-    """Increment the error count for a scan."""
+    scan_table = table("scan", column("id"), column(counter_name))
+    counter = scan_table.c[counter_name]
     session.execute(
-        text("UPDATE scan SET error_count = error_count + 1 WHERE id = :scan_id"),
-        {"scan_id": scan_id},
-    )
-
-
-def increment_scan_skipped_count(session: Session, scan_id: int, amount: int = 1) -> None:
-    """Increment the skipped count for a scan."""
-    session.execute(
-        text("UPDATE scan SET skipped_count = skipped_count + :amount WHERE id = :scan_id"),
-        {"scan_id": scan_id, "amount": amount},
+        update(scan_table)
+        .where(scan_table.c.id == scan_id)
+        .values({counter: counter + amount})
     )
 
 
@@ -338,10 +329,9 @@ def finalize_scan_if_complete(session: Session, scan_id: int) -> bool:
     failed = row.failed_count or 0
     total = passed + failed
 
-    if total > 0:
-        compliance_score = Decimal(str(round(passed / total * 100, 2)))
-    else:
-        compliance_score = Decimal("0.00")
+    compliance_score = (
+        Decimal(str(round(passed / total * 100, 2))) if total > 0 else None
+    )
 
     # Update scan to completed
     session.execute(

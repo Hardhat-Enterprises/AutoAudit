@@ -110,7 +110,7 @@ jobs:
 
       - name: Run structural checks
         working-directory: engine
-        run: pytest --tb=line tests/test_wiring.py
+        run: pytest --tb=line tests/test_wiring.py tests/test_worker_scan_statuses.py
 
   compliance-verification:
     name: Compliance Engine Verification

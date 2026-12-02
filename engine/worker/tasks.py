@@ -3,7 +3,6 @@
 import asyncio
 import json
 from datetime import datetime
-from decimal import Decimal
 from pathlib import Path
 
 from worker.celery_app import celery_app
@@ -13,9 +12,7 @@ from worker.db import (
     get_scan,
     get_pending_scan_results,
     update_scan_status,
-    increment_scan_progress,
-    increment_scan_error_count,
-    increment_scan_skipped_count,
+    increment_scan_count,
     update_scan_result,
     finalize_scan_if_complete,
 )
@@ -38,7 +35,7 @@ def load_metadata(framework: str, benchmark: str, version: str) -> dict:
     if not metadata_path.exists():
         raise FileNotFoundError(f"Metadata not found: {metadata_path}")
 
-    with open(metadata_path) as f:
+    with open(metadata_path, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -92,7 +89,7 @@ def run_scan(scan_id: int) -> dict:
                 scan_id,
                 status="completed",
                 finished_at=datetime.utcnow(),
-                compliance_score=Decimal("100.00"),
+                compliance_score=None,
             )
             session.commit()
         return {"scan_id": scan_id, "status": "completed", "total_pending": 0}
@@ -122,7 +119,7 @@ def run_scan(scan_id: int) -> dict:
                     status="error",
                     message=f"Control {result['control_id']} not found in metadata",
                 )
-                increment_scan_error_count(session, scan_id)
+                increment_scan_count(session, scan_id, "error")
                 session.commit()
             continue
 
@@ -147,7 +144,7 @@ def run_scan(scan_id: int) -> dict:
                         status="skipped",
                         message="Skipped (fast scan): PowerShell-based controls disabled (ENABLE_POWERSHELL_CONTROLS=false).",
                     )
-                    increment_scan_skipped_count(session, scan_id)
+                    increment_scan_count(session, scan_id, "skipped")
                     session.commit()
                 skipped += 1
                 continue
@@ -161,7 +158,7 @@ def run_scan(scan_id: int) -> dict:
                         status="error",
                         message="Control marked ready but has no data_collector_id",
                     )
-                    increment_scan_error_count(session, scan_id)
+                    increment_scan_count(session, scan_id, "error")
                     session.commit()
                 continue
 
@@ -175,8 +172,17 @@ def run_scan(scan_id: int) -> dict:
                 version=scan["version"],
             )
             dispatched += 1
+        elif status == "manual":
+            with get_db_session() as session:
+                update_scan_result(
+                    session,
+                    result_id=result["id"],
+                    status="not_assessable",
+                    message="This control requires manual assessment.",
+                )
+                increment_scan_count(session, scan_id, "not_assessable")
         else:
-            # Skip non-ready controls (deferred, blocked, manual, not_started)
+            # Skip non-ready controls (deferred, blocked, not_started)
             with get_db_session() as session:
                 update_scan_result(
                     session,
@@ -184,7 +190,7 @@ def run_scan(scan_id: int) -> dict:
                     status="skipped",
                     message=f"Control {status}: {control.get('notes') or 'Not yet automatable'}",
                 )
-                increment_scan_skipped_count(session, scan_id)
+                increment_scan_count(session, scan_id, "skipped")
                 session.commit()
             skipped += 1
 
@@ -278,7 +284,7 @@ def evaluate_control(
                     message=result.get("message", "Control is compliant"),
                     evidence=result.get("details"),
                 )
-                increment_scan_progress(session, scan_id, passed=True)
+                increment_scan_count(session, scan_id, "passed")
             else:
                 # Control failed
                 update_scan_result(
@@ -288,7 +294,7 @@ def evaluate_control(
                     message=result.get("message", "Control is non-compliant"),
                     evidence=result.get("details"),
                 )
-                increment_scan_progress(session, scan_id, passed=False)
+                increment_scan_count(session, scan_id, "failed")
 
             # Check if this was the last control and finalize scan if complete
             finalize_scan_if_complete(session, scan_id)
@@ -312,7 +318,7 @@ def evaluate_control(
                     status="error",
                     message=f"Control evaluation failed after retries: {str(exc)}",
                 )
-                increment_scan_error_count(session, scan_id)
+                increment_scan_count(session, scan_id, "error")
 
                 # Check if this was the last control and finalize scan if complete
                 finalize_scan_if_complete(session, scan_id)
