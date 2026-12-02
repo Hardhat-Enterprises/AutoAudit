@@ -17,12 +17,12 @@ result := {
 }
 ```
 
-| Field     | Required                  | Values                                                        |
-| --------- | ------------------------- | ------------------------------------------------------------- |
-| `status`  | Yes                       | `passed`, `failed` or `indeterminate`                         |
-| `reason`  | Only when `indeterminate` | `evidence_unavailable` or `needs_review`. `null` otherwise    |
-| `message` | Yes                       | Plain-English summary of the outcome, shown to the user       |
-| `details` | Yes                       | Object with the evidence. Use `{}` if there's nothing to show |
+| Field     | Required                  | Values                                                                 |
+| --------- | ------------------------- | ---------------------------------------------------------------------- |
+| `status`  | Yes                       | `passed`, `failed` or `indeterminate`                                  |
+| `reason`  | Only when `indeterminate` | `evidence_unavailable` or `needs_review`. `null` or left out otherwise |
+| `message` | Yes                       | Plain-English summary of the outcome, shown to the user                |
+| `details` | Yes                       | Object with the evidence. Use `{}` if there's nothing to show          |
 
 ### What each status means
 

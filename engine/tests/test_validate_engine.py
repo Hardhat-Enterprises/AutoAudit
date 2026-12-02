@@ -120,6 +120,7 @@ def test_null_status_from_policy_is_an_error(roots, capsys):
         ({}, "either 'status' or 'compliant'"),
         ({"status": "passed", "compliant": True}, "either 'status' or 'compliant'"),
         ({"compliant": "yes"}, "expected.compliant must be true or false"),
+        ({"compliant": False, "reason": "evidence_unavailable"}, "only checked with 'status'"),
         ({"status": "pass"}, "expected 'status' must be one of"),
         ({"status": "indeterminate"}, "expected 'reason' must be one of"),
         ({"status": "passed", "reason": "needs_review"}, "expected 'reason' must be null"),

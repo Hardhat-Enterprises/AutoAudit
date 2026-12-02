@@ -2,7 +2,8 @@
 
 import pytest
 
-from worker.policy_result import resolve_policy_status
+from validation import validator
+from worker.policy_result import POLICY_STATUSES, resolve_policy_status
 
 
 @pytest.mark.parametrize(
@@ -30,3 +31,12 @@ from worker.policy_result import resolve_policy_status
 )
 def test_resolve_policy_status(result, expected):
     assert resolve_policy_status(result) == expected
+
+
+def test_statuses_match_the_fixture_validator():
+    """The worker and the fixture validator must accept the same statuses.
+
+    They keep separate copies because the validator can't import the worker
+    package, which starts Celery.
+    """
+    assert POLICY_STATUSES == validator.POLICY_STATUSES

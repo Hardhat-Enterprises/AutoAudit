@@ -78,4 +78,9 @@ def load_fixture(path: Path) -> dict:
             f"{path}: expected.compliant must be true or false"
         )
 
+    elif "reason" in expected:
+        raise FixtureError(
+            f"{path}: expected 'reason' is only checked with 'status', not 'compliant'"
+        )
+
     return fixture
