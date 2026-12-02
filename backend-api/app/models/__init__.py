@@ -14,6 +14,7 @@ from app.models.evidence_validation import EvidenceValidation
 from app.models.contact import ContactSubmission, SubmissionNote, SubmissionHistory
 from app.models.user_settings import UserSettings
 from app.models.control_verification_template import ControlVerificationTemplate
+from app.models.manual_control_evidence import ManualControlEvidence
 
 __all__ = [
     "User",
@@ -33,4 +34,5 @@ __all__ = [
     "SubmissionHistory",
     "UserSettings",
     "ControlVerificationTemplate",
+    "ManualControlEvidence",
 ]

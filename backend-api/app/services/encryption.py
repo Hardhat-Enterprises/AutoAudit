@@ -56,3 +56,17 @@ def decrypt(ciphertext: str) -> str:
     if not ciphertext:
         return ""
     return get_fernet().decrypt(ciphertext.encode()).decode()
+
+
+def encrypt_bytes(data: bytes) -> bytes:
+    """Encrypt raw bytes (for example an uploaded file) and return the token."""
+    return get_fernet().encrypt(data)
+
+
+def decrypt_bytes(token: bytes) -> bytes:
+    """Decrypt a token produced by encrypt_bytes.
+
+    Raises:
+        InvalidToken: If the token is invalid or the key is wrong.
+    """
+    return get_fernet().decrypt(token)
