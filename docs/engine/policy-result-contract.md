@@ -87,7 +87,7 @@ Once a policy returns `status`, the worker ignores `compliant`. When you migrate
 
 ### Reason
 
-The worker doesn't save `reason` yet. That comes in TEAM-025 (sprint 3), which also makes an indeterminate result without a valid reason an error. Add `reason` when you migrate a policy anyway, so each policy only needs migrating once. Once TEAM-029 is in, fixtures check it, so it's tested before the worker uses it.
+The worker doesn't save `reason` yet. That comes in TEAM-025 (sprint 3), which also makes an indeterminate result without a valid reason an error. Add `reason` when you migrate a policy anyway, so each policy only needs migrating once. Fixtures already check it, so it's tested before the worker uses it.
 
 ## Example policy
 
@@ -154,4 +154,10 @@ If `feature_enabled` came back as something unexpected, like a string, no rule m
 
 ## Fixtures
 
-Once TEAM-029 is in, fixtures expect `status`, and `reason` when the status is indeterminate, instead of `compliant`. Until then, fixtures can only check `compliant`. Old fixtures that expect `compliant` keep working until their policy is migrated. See [compliance engine verification](compliance-engine-verification.md).
+When you migrate a policy, change its fixtures to expect `status`, and `reason` when the status is indeterminate, instead of `compliant`:
+
+```json
+"expected": { "status": "indeterminate", "reason": "evidence_unavailable" }
+```
+
+Fixtures for policies that haven't been migrated still expect `compliant` and keep working. The fixture check fails if a policy returns both `status` and `compliant`, or returns a null `status`. See [compliance engine verification](compliance-engine-verification.md).

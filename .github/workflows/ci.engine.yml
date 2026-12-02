@@ -142,7 +142,8 @@ jobs:
         run: |
           pytest --tb=line \
             tests/test_compliance_validator.py \
-            tests/test_compliance_coverage.py
+            tests/test_compliance_coverage.py \
+            tests/test_validate_engine.py
 
       - name: Run compliance engine verification
         working-directory: engine
