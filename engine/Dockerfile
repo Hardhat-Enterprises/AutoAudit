@@ -17,7 +17,7 @@ RUN pip install uv
 
 # Copy dependency files and install dependencies
 COPY --chown=appuser:appuser pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-install-project \
+RUN uv sync --locked --no-install-project \
     && chown -R appuser:appuser /app/.venv
 
 # Make celery and venv's python findable
