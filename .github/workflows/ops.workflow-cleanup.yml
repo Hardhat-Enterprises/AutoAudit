@@ -20,13 +20,14 @@ on:
         required: false
         default: ""
 
-permissions:
-  contents: read
-  actions: write
+permissions: {} # least privilege: no default access; each job requests what it needs
 
 jobs:
   cleanup:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read # to check out the repo
+      actions: write # to delete old workflow runs
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4

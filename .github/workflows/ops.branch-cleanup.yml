@@ -5,13 +5,14 @@ on:
     types: [closed]
     branches: [main]
 
-permissions:
-  contents: write
+permissions: {} # least privilege: no default access; each job requests what it needs
 
 jobs:
   delete-branch:
     name: Delete branch after merge
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # needed to delete the merged branch
     if: |
       github.event.pull_request.merged == true &&
       github.event.pull_request.head.repo.full_name == github.repository &&
