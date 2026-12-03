@@ -85,6 +85,8 @@ test_mixed_enabled_and_disabled_policies if {
 test_missing_policies_field if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {}
 	result.compliant == false
+	result.message == "Unable to determine external calendar sharing configuration: sharing policy evidence is missing"
+	result.details == {}
 }
 
 # ---------------------------------------------------------------------------
@@ -132,6 +134,9 @@ test_compliant_default_policy_disabled if {
 test_non_compliant_default_policy_missing if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {"policies_allowing_external": []}
 	result.compliant == false
+	result.message == "Unable to determine the Default Sharing Policy configuration"
+	result.details.default_policy_status == "unknown"
+	result.affected_resources == []
 }
 
 test_non_compliant_default_policy_null if {
@@ -140,6 +145,9 @@ test_non_compliant_default_policy_null if {
 		"default_policy": null,
 	}
 	result.compliant == false
+	result.message == "Unable to determine the Default Sharing Policy configuration"
+	result.details.default_policy_status == "unknown"
+	result.affected_resources == []
 }
 
 test_non_compliant_default_policy_enabled_flag_missing if {
@@ -148,4 +156,37 @@ test_non_compliant_default_policy_enabled_flag_missing if {
 		"default_policy": {"Name": "Default Sharing Policy"},
 	}
 	result.compliant == false
+	result.message == "Unable to determine the Default Sharing Policy configuration"
+	result.details.default_policy_status == "unknown"
+	result.affected_resources == []
+}
+
+# ---------------------------------------------------------------------------
+# A known failure takes priority over missing evidence
+# ---------------------------------------------------------------------------
+
+# An enabled Partners policy allows external sharing and the Default Sharing
+# Policy has no Enabled field: fail and name the Partners policy.
+test_non_compliant_external_policy_beats_unknown_default_policy if {
+	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {
+		"policies_allowing_external": [{
+			"name": "Partners",
+			"domains": ["partner.com:CalendarSharingFreeBusySimple"],
+			"enabled": true,
+		}],
+		"default_policy": {"Name": "Default Sharing Policy"},
+	}
+	result.compliant == false
+	result.message == "1 sharing policy(ies) allow external calendar sharing"
+	result.affected_resources == ["Partners"]
+	result.details.default_policy_status == "unknown"
+}
+
+# The policies list itself is missing: unable to determine, even if the
+# Default Sharing Policy is disabled.
+test_non_compliant_policies_list_missing if {
+	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {"default_policy": _default_policy_disabled}
+	result.compliant == false
+	result.message == "Unable to determine external calendar sharing configuration: sharing policy evidence is missing"
+	result.details == {}
 }

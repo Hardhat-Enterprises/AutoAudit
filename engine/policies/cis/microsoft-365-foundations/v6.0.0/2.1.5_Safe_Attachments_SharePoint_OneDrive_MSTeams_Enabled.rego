@@ -32,45 +32,76 @@ required_settings := {
     "AllowSafeDocsOpen": false,
 }
 
-# Fail closed: the evidence only counts if atp_policy is an object
-# and all three settings are present as true/false values.
-evidence_present if {
-    is_object(input.atp_policy)
-    every setting, _ in required_settings {
-        is_boolean(object.get(input.atp_policy, setting, null))
-    }
-}
+# The evidence is usable only when atp_policy is an object. Empty cmdlet
+# output ({}) is still an object, so it is handled by missing_settings below.
+policy_present if is_object(input.atp_policy)
 
-# Settings that do not match what CIS requires.
+# Settings that were collected as a real true/false value but do not match
+# what CIS requires. Any one of these fails the control.
 wrong_settings contains setting if {
+    policy_present
     some setting, required in required_settings
-    input.atp_policy[setting] != required
+    value := object.get(input.atp_policy, setting, null)
+    is_boolean(value)
+    value != required
 }
 
-# Any one wrong setting fails the control.
+# Settings that are missing or not a true/false value, so they cannot be checked.
+missing_settings contains setting if {
+    policy_present
+    some setting, _ in required_settings
+    not is_boolean(object.get(input.atp_policy, setting, null))
+}
+
 default compliant := false
 
 compliant if {
-    evidence_present
+    policy_present
     count(wrong_settings) == 0
+    count(missing_settings) == 0
 }
 
-message_text := "Safe Attachments for SharePoint, OneDrive, and Teams is configured securely" if compliant
+policy_name := object.get(input.atp_policy, "Name", "Default") if policy_present
 
-message_text := "Safe Attachments for SharePoint, OneDrive, or Teams is not configured securely" if not compliant
+setting_details := {
+    "policies_evaluated": [input.atp_policy],
+    "non_compliant_settings": sort(wrong_settings),
+    "missing_settings": sort(missing_settings),
+} if policy_present
 
-affected_list := [] if compliant
+# A known failure takes priority over missing settings: if any collected
+# setting is wrong, fail and name it, even when other settings are missing.
+result := {
+    "compliant": false,
+    "message": sprintf(
+        "Safe Attachments for SharePoint, OneDrive, or Teams is not configured securely: %s",
+        [concat(", ", sort(wrong_settings))],
+    ),
+    "affected_resources": [policy_name],
+    "details": setting_details,
+} if {
+    count(wrong_settings) > 0
+}
 
-affected_list := [object.get(input.atp_policy, "Name", "Default")] if not compliant
+# No known failure, but at least one setting could not be checked.
+result := {
+    "compliant": false,
+    "message": sprintf(
+        "Unable to determine Safe Attachments configuration for SharePoint, OneDrive, and Teams: missing %s",
+        [concat(", ", sort(missing_settings))],
+    ),
+    "affected_resources": [],
+    "details": setting_details,
+} if {
+    count(wrong_settings) == 0
+    count(missing_settings) > 0
+}
 
 result := {
-    "compliant": compliant,
-    "message": message_text,
-    "affected_resources": affected_list,
-    "details": {
-        "policies_evaluated": [input.atp_policy],
-        "non_compliant_settings": sort(wrong_settings),
-    },
+    "compliant": true,
+    "message": "Safe Attachments for SharePoint, OneDrive, and Teams is configured securely",
+    "affected_resources": [],
+    "details": setting_details,
 } if {
-    evidence_present
+    compliant
 }

@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.5",
+  "scenario": "atp_policy is null",
+  "input": {
+    "atp_policy": null
+  },
+  "expected": {
+    "compliant": false
+  }
+}

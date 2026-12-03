@@ -132,7 +132,9 @@ test_non_compliant_missing_account_disabled if {
     result.details.unknown_status_count == 1
 }
 
-test_mixed_enabled_and_unknown_status_prefers_unknown_evaluation if {
+# A known failure takes priority over unknown status: finance@ allows sign-in,
+# support@ is unknown, so the control fails and lists finance@ only.
+test_mixed_enabled_and_unknown_status_fails_on_known_enabled_mailbox if {
     result := data.cis.microsoft_365_foundations.v6_0_0.control_1_2_2.result with input as {
         "shared_mailboxes": [
             {
@@ -152,7 +154,10 @@ test_mixed_enabled_and_unknown_status_prefers_unknown_evaluation if {
     }
 
     result.compliant == false
-    result.message == "Unable to determine sign-in status for 1 shared mailbox(es)."
+    result.message == "1 of 2 shared mailbox(es) allow direct sign-in."
+    count(result.affected_resources) == 1
+    result.affected_resources[0].user_principal_name == "finance@contoso.com"
+    result.details.direct_sign_in_enabled_count == 1
     result.details.unknown_status_count == 1
 }
 
@@ -182,6 +187,8 @@ test_non_compliant_shared_mailboxes_key_missing if {
     result := data.cis.microsoft_365_foundations.v6_0_0.control_1_2_2.result with input as {}
 
     result.compliant == false
+    result.message == "Unable to determine shared mailbox sign-in status: shared mailbox evidence is missing"
+    result.details == {}
 }
 
 test_non_compliant_shared_mailboxes_null if {
@@ -190,6 +197,8 @@ test_non_compliant_shared_mailboxes_null if {
     }
 
     result.compliant == false
+    result.message == "Unable to determine shared mailbox sign-in status: shared mailbox evidence is missing"
+    result.details == {}
 }
 
 test_non_compliant_shared_mailboxes_not_a_list if {
@@ -198,4 +207,6 @@ test_non_compliant_shared_mailboxes_not_a_list if {
     }
 
     result.compliant == false
+    result.message == "Unable to determine shared mailbox sign-in status: shared mailbox evidence is missing"
+    result.details == {}
 }
