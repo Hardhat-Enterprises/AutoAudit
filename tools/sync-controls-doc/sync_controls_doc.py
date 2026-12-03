@@ -102,15 +102,16 @@ def update_summary(lines, controls):
                 changed = True
     return changed
 
-PROGRESS_START = "<!progress:start>"
-PROGRESS_END = "<!progress:end>"
+
+PROGRESS_START = "<!-- progress:start -->"
+PROGRESS_END = "<!-- progress:end -->"
 
 
 def progress_block(lines, controls):
     #Build the progress table (a list of lines) from metadata.json.
-    names = {} 
+    names = {}  
     for line in lines:
-        match = re.match(r"Section (\d+): (.+)", line)
+        match = re.match(r"## Section (\d+): (.+)", line)
         if match:
             names[match.group(1)] = match.group(2).strip()
 
@@ -131,7 +132,7 @@ def progress_block(lines, controls):
     done = [c for c in automatable if labels(c)[0] == "Automated"]
     percent = round(100 * len(done) / max(len(automatable), 1))
 
-    block = ["Progress by section", "",
+    block = ["### Progress by section", "",
              "| Section | Controls | " + " | ".join(AUDIT_TYPES) + " | % automated |",
              "|" + "---|" * (len(AUDIT_TYPES) + 3)]
     for section in sorted(by_section, key=int):
@@ -160,6 +161,7 @@ def update_progress(lines, controls):
         return False, True
     lines[start + 1:end] = block
     return True, True
+
 
 def update_date(lines, today):
     for number, line in enumerate(lines):
