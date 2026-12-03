@@ -1,0 +1,16 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.3.4",
+  "scenario": "Office Store and trials are both disabled",
+  "input": {
+    "is_office_store_enabled": false,
+    "is_app_and_services_trial_enabled": false,
+    "user_owned_apps_enabled": false,
+    "collector_error": null
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

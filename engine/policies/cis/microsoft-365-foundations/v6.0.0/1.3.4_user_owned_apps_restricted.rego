@@ -22,50 +22,84 @@ package cis.microsoft_365_foundations.v6_0_0.control_1_3_4
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Evaluation failed: unable to retrieve Microsoft 365 Apps and Services settings",
-  "details": {}
+  "status": null,
+  "reason": null,
+  "message": "Unable to evaluate this control",
+  "details": {},
 }
 
-has_modern := true if {
-  input.is_office_store_enabled != null
-  input.is_app_and_services_trial_enabled != null
-} else := false if { true }
+office := object.get(input, "is_office_store_enabled", null)
 
-unknown := true if { input.user_owned_apps_enabled == null; input.is_office_store_enabled == null } else := true if { input.user_owned_apps_enabled == null; input.is_app_and_services_trial_enabled == null } else := false if { true }
+trial := object.get(input, "is_app_and_services_trial_enabled", null)
 
-compliant := true if {
-  has_modern
-  input.is_office_store_enabled == false
-  input.is_app_and_services_trial_enabled == false
-} else := true if {
-  not has_modern
-  input.user_owned_apps_enabled == false
-} else := false if { true }
+legacy := object.get(input, "user_owned_apps_enabled", null)
 
-result := output if {
-  office := input.is_office_store_enabled
-  trial := input.is_app_and_services_trial_enabled
-  legacy_enabled := input.user_owned_apps_enabled
-
-  output := {
-    # CIS intent: restricted => disabled
-    "compliant": compliant,
-    "message": generate_message(compliant, unknown),
-    "affected_resources": generate_affected(compliant, unknown),
-    "details": {
-      "is_office_store_enabled": office,
-      "is_app_and_services_trial_enabled": trial,
-      "user_owned_apps_enabled": legacy_enabled,
-      "collector_error": input.collector_error
-    }
-  }
+# The newer settings: both must be false for the control to pass.
+modern_complete if {
+  is_boolean(office)
+  is_boolean(trial)
 }
 
-generate_message(true, false) := "User owned apps and services are restricted (disabled)"
-generate_message(false, false) := "User owned apps and services are not restricted (enabled)"
-generate_message(_, true) := "Unable to determine whether user owned apps and services are restricted"
+modern_missing if {
+  not is_boolean(office)
+  not is_boolean(trial)
+}
 
-generate_affected(true, false) := []
-generate_affected(false, false) := ["User owned apps and services are enabled"]
-generate_affected(_, true) := ["User owned apps and services setting unknown"]
+# Settings that are enabled. Any one fails the control (CIS: restricted means disabled).
+enabled_settings contains "Office Store" if office == true
+
+enabled_settings contains "App and services trials" if trial == true
+
+enabled_settings contains "User owned apps and services" if {
+  modern_missing
+  legacy == true
+}
+
+# Runs first. Evidence is complete when both newer settings came back, or
+# neither did but the older combined setting did.
+evidence_complete if modern_complete
+
+evidence_complete if {
+  modern_missing
+  is_boolean(legacy)
+}
+
+apps_details := {
+  "is_office_store_enabled": office,
+  "is_app_and_services_trial_enabled": trial,
+  "user_owned_apps_enabled": legacy,
+  "collector_error": object.get(input, "collector_error", null),
+}
+
+# A known failure wins, even if another setting is missing.
+result := {
+  "status": "failed",
+  "reason": null,
+  "message": "User owned apps and services are not restricted (enabled)",
+  "affected_resources": sort(enabled_settings),
+  "details": apps_details,
+} if {
+  count(enabled_settings) > 0
+}
+
+result := {
+  "status": "indeterminate",
+  "reason": "evidence_unavailable",
+  "message": "Unable to determine whether user owned apps and services are restricted",
+  "affected_resources": [],
+  "details": apps_details,
+} if {
+  count(enabled_settings) == 0
+  not evidence_complete
+}
+
+result := {
+  "status": "passed",
+  "reason": null,
+  "message": "User owned apps and services are restricted (disabled)",
+  "affected_resources": [],
+  "details": apps_details,
+} if {
+  count(enabled_settings) == 0
+  evidence_complete
+}

@@ -455,6 +455,20 @@ The current fixture suite contains seven behavioural scenarios.
 
 ## Current Verification Scenarios
 
+### CIS 1.1.1 — Administrative accounts are cloud-only
+
+Migrated to the new statuses (TEAM-018). The policy fails if any administrator
+is synced from on-premises AD.
+
+Current fixtures verify:
+
+```text
+one cloud-only administrator       → passed
+synced administrator               → failed
+two of three administrators synced → failed
+admin list missing, null or empty  → indeterminate (evidence_unavailable)
+```
+
 ### CIS 1.1.3 — Global Administrator count
 
 The policy requires between two and four Global Administrators, counting
@@ -474,6 +488,77 @@ group expansion failed            → indeterminate (evidence unavailable)
 
 The v3.1.0 policy keeps its `compliant` result: a group expansion error is
 non-compliant, and `error: null` is ignored.
+
+### CIS 1.3.1 — Passwords set to never expire
+
+Migrated to the new statuses (TEAM-018). Only managed domains are checked.
+
+Current fixtures verify:
+
+```text
+managed domain never expires                → passed
+managed domain expires after 60 days        → failed
+managed domain expires after 2147483646 days → failed
+mixed managed and federated domains         → failed
+one domain expires, another has no value    → failed (known failure wins)
+managed domain with no validity value       → indeterminate (evidence_unavailable)
+only federated domains                      → indeterminate (evidence_unavailable)
+domain list missing, null or empty          → indeterminate (evidence_unavailable)
+```
+
+### CIS 1.3.2 — Idle session timeout
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+timeout 60 minutes                       → passed
+timeout exactly 180 minutes              → passed
+timeout 240 minutes                      → failed
+no timeout policy exists                 → failed
+policy exists but value can't be read    → indeterminate (evidence_unavailable)
+no timeout evidence                      → indeterminate (evidence_unavailable)
+```
+
+### CIS 1.3.4 — User owned apps and services restricted
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+Office Store and trials disabled         → passed
+only the older combined setting, off     → passed
+Office Store enabled                     → failed
+trials enabled, Office Store missing     → failed (known failure wins)
+collector error, no settings             → indeterminate (evidence_unavailable)
+no settings evidence                     → indeterminate (evidence_unavailable)
+```
+
+### CIS 1.3.5 — Forms internal phishing protection
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+phishing protection enabled  → passed
+phishing protection disabled → failed
+setting null or missing      → indeterminate (evidence_unavailable)
+```
+
+### CIS 1.3.6 — Customer Lockbox enabled
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+Customer Lockbox enabled  → passed
+Customer Lockbox disabled → failed
+status null or missing    → indeterminate (evidence_unavailable)
+```
 
 ### CIS 1.3.7 — Third-party storage restricted in Microsoft 365 on the web
 

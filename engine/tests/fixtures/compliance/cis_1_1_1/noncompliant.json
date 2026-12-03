@@ -10,11 +10,13 @@
         "userPrincipalName": "admin@test.com",
         "displayName": "Administrator",
         "on_premises_sync_enabled": true,
-        "admin_roles": ["Global Administrator"]
+        "admin_roles": [
+          "Global Administrator"
+        ]
       }
     ]
   },
   "expected": {
-    "compliant": false
+    "status": "failed"
   }
 }
