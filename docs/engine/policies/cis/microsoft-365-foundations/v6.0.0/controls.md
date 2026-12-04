@@ -272,7 +272,6 @@ This document provides a comprehensive overview of all 140 controls in the CIS M
 | Component | Controls Affected |
 |-----------|-------------------|
 | `sharepoint.pnp.tenant` (implemented) | 7.2.1-7.2.8, 7.2.10, 7.2.11, 7.3.1, 7.3.2 |
-| `sharepoint.pnp.tenant` (blocked, awaiting certificate credentials and live validation) | 7.2.9 |
 
 ### Priority 3: Complete Remaining Collectors
 
