@@ -1,0 +1,11 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.3.3",
+  "scenario": "No sharing policy evidence at all - missing evidence must not pass",
+  "input": {},
+  "expected": {
+    "compliant": false
+  }
+}

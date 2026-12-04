@@ -1,0 +1,25 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.3.3",
+  "scenario": "An enabled sharing policy allows external calendar sharing",
+  "input": {
+    "policies_allowing_external": [
+      {
+        "name": "Partners",
+        "domains": [
+          "partner.com:CalendarSharingFreeBusySimple"
+        ],
+        "enabled": true
+      }
+    ],
+    "default_policy": {
+      "Name": "Default Sharing Policy",
+      "Enabled": false
+    }
+  },
+  "expected": {
+    "compliant": false
+  }
+}

@@ -19,53 +19,107 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_1_3_3
 
-default result := {"compliant": false, "message": "Evaluation failed"}
-
-result := output if {
-	policies_allowing_external := object.get(input, "policies_allowing_external", [])
-
-	enabled_external_policies := [p |
-		some p in policies_allowing_external
-		p.enabled == true
-	]
-
-	# CIS 1.3.3 audits the Default Sharing Policy's Enabled flag directly and
-	# requires it to be false. The collector only adds a policy to
-	# policies_allowing_external when it defines domains, so an enabled Default
-	# Sharing Policy with no domains must still be caught here.
-	default_policy_enabled := [input.default_policy |
-		input.default_policy.Enabled == true
-	]
-
-	total_violations := count(enabled_external_policies) + count(default_policy_enabled)
-	compliant := total_violations == 0
-
-	output := {
-		"compliant": compliant,
-		"message": generate_message(compliant, enabled_external_policies, count(default_policy_enabled) > 0),
-		"affected_resources": generate_affected_resources(enabled_external_policies, default_policy_enabled),
-		"details": {
-			"policies_allowing_external": policies_allowing_external,
-			"enabled_external_policies": enabled_external_policies,
-			"default_policy_enabled": count(default_policy_enabled) > 0,
-		},
-	}
+default result := {
+	"compliant": false,
+	"message": "Unable to determine external calendar sharing configuration: sharing policy evidence is missing",
+	"affected_resources": [],
+	"details": {},
 }
 
-generate_message(true, _, _) := "No sharing policies allow external calendar sharing and the Default Sharing Policy is disabled"
+# The list of policies that define external sharing domains must be present.
+policies_present if is_array(input.policies_allowing_external)
 
-generate_message(false, enabled_external_policies, _) := msg if {
+policies_allowing_external := input.policies_allowing_external if policies_present
+
+enabled_external_policies := [p |
+	some p in policies_allowing_external
+	p.enabled == true
+]
+
+# CIS 1.3.3 audits the Default Sharing Policy's Enabled flag directly and
+# requires it to be false. The collector only adds a policy to
+# policies_allowing_external when it defines domains, so an enabled Default
+# Sharing Policy with no domains must still be caught here.
+default_policy_known if {
+	is_object(input.default_policy)
+	is_boolean(object.get(input.default_policy, "Enabled", null))
+}
+
+default_policy_enabled if {
+	default_policy_known
+	input.default_policy.Enabled == true
+}
+
+default_policy_status := "enabled" if default_policy_enabled
+
+default_policy_status := "disabled" if {
+	default_policy_known
+	not default_policy_enabled
+}
+
+default_policy_status := "unknown" if not default_policy_known
+
+default_policy_names := [input.default_policy.Name | default_policy_enabled]
+
+violations := array.concat(
+	[p.name | some p in enabled_external_policies],
+	default_policy_names,
+)
+
+details := {
+	"policies_allowing_external": policies_allowing_external,
+	"enabled_external_policies": enabled_external_policies,
+	"default_policy_enabled": default_policy_enabled_flag,
+	"default_policy_status": default_policy_status,
+} if policies_present
+
+default default_policy_enabled_flag := false
+
+default_policy_enabled_flag if default_policy_enabled
+
+# A known failure takes priority over missing evidence: an enabled external
+# sharing policy fails the control even if the Default Sharing Policy could
+# not be read.
+result := {
+	"compliant": false,
+	"message": sprintf("%d sharing policy(ies) allow external calendar sharing", [count(enabled_external_policies)]),
+	"affected_resources": violations,
+	"details": details,
+} if {
+	policies_present
 	count(enabled_external_policies) > 0
-	msg := sprintf("%d sharing policy(ies) allow external calendar sharing", [count(enabled_external_policies)])
 }
 
-generate_message(false, enabled_external_policies, true) := msg if {
+result := {
+	"compliant": false,
+	"message": "The Default Sharing Policy is enabled; the CIS benchmark requires it to be disabled",
+	"affected_resources": violations,
+	"details": details,
+} if {
+	policies_present
 	count(enabled_external_policies) == 0
-	msg := "The Default Sharing Policy is enabled; the CIS benchmark requires it to be disabled"
+	default_policy_enabled
 }
 
-generate_affected_resources(enabled_external_policies, default_policy_enabled) := resources if {
-	external_names := [p.name | some p in enabled_external_policies]
-	default_names := [p.Name | some p in default_policy_enabled]
-	resources := array.concat(external_names, default_names)
+# No known failure, but the Default Sharing Policy could not be checked.
+result := {
+	"compliant": false,
+	"message": "Unable to determine the Default Sharing Policy configuration",
+	"affected_resources": [],
+	"details": details,
+} if {
+	policies_present
+	count(enabled_external_policies) == 0
+	not default_policy_known
+}
+
+result := {
+	"compliant": true,
+	"message": "No sharing policies allow external calendar sharing and the Default Sharing Policy is disabled",
+	"affected_resources": [],
+	"details": details,
+} if {
+	policies_present
+	count(enabled_external_policies) == 0
+	default_policy_status == "disabled"
 }

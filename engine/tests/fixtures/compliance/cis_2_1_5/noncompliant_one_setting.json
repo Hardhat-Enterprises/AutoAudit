@@ -1,0 +1,18 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.5",
+  "scenario": "Only EnableSafeDocs is wrong - any one wrong setting must fail",
+  "input": {
+    "atp_policy": {
+      "Name": "Default",
+      "EnableATPForSPOTeamsODB": true,
+      "EnableSafeDocs": false,
+      "AllowSafeDocsOpen": false
+    }
+  },
+  "expected": {
+    "compliant": false
+  }
+}
