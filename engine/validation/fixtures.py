@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+from validation.validator import status_error
+
 
 class FixtureError(Exception):
     """Raised when a compliance verification fixture is invalid."""
@@ -57,14 +59,28 @@ def load_fixture(path: Path) -> dict:
     if not isinstance(fixture["expected"], dict):
         raise FixtureError(f"{path}: 'expected' must be a JSON object")
 
-    if "compliant" not in fixture["expected"]:
+    expected = fixture["expected"]
+
+    # A fixture expects either a status (migrated policies) or compliant
+    # (policies that haven't been migrated yet), not both.
+    if ("status" in expected) == ("compliant" in expected):
         raise FixtureError(
-            f"{path}: expected result must define 'compliant'"
+            f"{path}: expected result must define either 'status' or 'compliant'"
         )
 
-    if not isinstance(fixture["expected"]["compliant"], bool):
+    if "status" in expected:
+        error = status_error(expected["status"], expected.get("reason"))
+        if error:
+            raise FixtureError(f"{path}: expected {error}")
+
+    elif not isinstance(expected["compliant"], bool):
         raise FixtureError(
             f"{path}: expected.compliant must be true or false"
+        )
+
+    elif "reason" in expected:
+        raise FixtureError(
+            f"{path}: expected 'reason' is only checked with 'status', not 'compliant'"
         )
 
     return fixture

@@ -5,6 +5,7 @@ import pytest
 
 from validation.validator import (
     ResultContractError,
+    compare_result,
     validate_result_contract,
 )
 
@@ -91,3 +92,59 @@ def test_additional_fields_are_allowed():
     }
 
     validate_result_contract(result)
+
+
+@pytest.mark.parametrize(
+    ("status", "reason"),
+    [
+        ("passed", None),
+        ("failed", None),
+        ("indeterminate", "evidence_unavailable"),
+        ("indeterminate", "needs_review"),
+    ],
+)
+def test_valid_status_result(status, reason):
+    validate_result_contract(
+        {"status": status, "reason": reason, "message": "m", "details": {}}
+    )
+
+
+def test_reason_can_be_left_out_when_not_indeterminate():
+    validate_result_contract({"status": "passed", "message": "m", "details": {}})
+
+
+@pytest.mark.parametrize(
+    ("result", "error"),
+    [
+        ({"status": None, "reason": None}, "no rule matched"),
+        ({"status": "pass", "reason": None}, "'status' must be one of"),
+        ({"status": ["passed"], "reason": None}, "'status' must be one of"),
+        ({"status": "indeterminate", "reason": None}, "'reason' must be one of"),
+        ({"status": "indeterminate", "reason": "unknown"}, "'reason' must be one of"),
+        ({"status": "failed", "reason": "needs_review"}, "'reason' must be null"),
+        ({"status": "passed", "compliant": True}, "both 'status' and 'compliant'"),
+        ({}, "missing required field.*: status$"),
+    ],
+)
+def test_invalid_status_result(result, error):
+    with pytest.raises(ResultContractError, match=error):
+        validate_result_contract({"message": "m", "details": {}, **result})
+
+
+@pytest.mark.parametrize(
+    ("expected", "result", "mismatches"),
+    [
+        ({"compliant": True}, {"compliant": True}, []),
+        ({"compliant": True}, {"compliant": False}, [("compliant", True, False)]),
+        ({"status": "passed"}, {"status": "passed", "reason": None}, []),
+        (
+            {"status": "indeterminate", "reason": "needs_review"},
+            {"status": "indeterminate", "reason": "evidence_unavailable"},
+            [("reason", "needs_review", "evidence_unavailable")],
+        ),
+        # a status fixture doesn't accept an old compliant result
+        ({"status": "passed"}, {"compliant": True}, [("status", "passed", None)]),
+    ],
+)
+def test_compare_result(expected, result, mismatches):
+    assert compare_result(expected, result) == mismatches

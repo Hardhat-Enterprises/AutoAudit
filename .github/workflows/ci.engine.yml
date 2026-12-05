@@ -108,9 +108,9 @@ jobs:
         working-directory: engine
         run: pip install -e ".[dev]"
 
-      - name: Run structural checks
+      - name: Run structural checks and worker unit tests
         working-directory: engine
-        run: pytest --tb=line tests/test_wiring.py tests/test_worker_scan_statuses.py
+        run: pytest --tb=line tests/test_wiring.py tests/test_worker_scan_statuses.py tests/test_policy_result.py
 
   compliance-verification:
     name: Compliance Engine Verification
@@ -142,7 +142,8 @@ jobs:
         run: |
           pytest --tb=line \
             tests/test_compliance_validator.py \
-            tests/test_compliance_coverage.py
+            tests/test_compliance_coverage.py \
+            tests/test_validate_engine.py
 
       - name: Run compliance engine verification
         working-directory: engine

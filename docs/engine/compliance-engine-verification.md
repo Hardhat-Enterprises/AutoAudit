@@ -69,7 +69,8 @@ engine/
     ├── fixtures/
     │   └── compliance/
     ├── test_compliance_coverage.py
-    └── test_compliance_validator.py
+    ├── test_compliance_validator.py
+    └── test_validate_engine.py
 ```
 
 The verification flow is:
@@ -211,15 +212,25 @@ input
 expected
 ```
 
-The `expected` object must include:
+The `expected` object holds either a `status` or `compliant`, not both.
+
+Policies that return `status` (see the
+[policy result contract](policy-result-contract.md)) use `status`, plus
+`reason` when the status is indeterminate:
 
 ```json
 {
-  "compliant": true
+  "status": "indeterminate",
+  "reason": "evidence_unavailable"
 }
 ```
 
-or:
+`status` is `passed`, `failed` or `indeterminate`. `reason` is
+`evidence_unavailable` or `needs_review`, and is only set when the status is
+indeterminate.
+
+Policies that haven't been migrated yet still return `compliant`, so their
+fixtures expect `true` or `false`:
 
 ```json
 {
@@ -303,7 +314,7 @@ will automatically:
 - construct the OPA query;
 - execute the policy;
 - validate the result;
-- compare expected and actual compliance;
+- compare the expected and actual result;
 - include the control in behavioural coverage.
 
 No control-specific Python changes should be required.
@@ -341,24 +352,32 @@ OPA must therefore be available on the developer or CI environment `PATH`.
 Before comparing the expected compliance decision, the framework validates that
 the policy result follows the standard AutoAudit result contract.
 
-The required result structure is:
+The required result structure is described in the
+[policy result contract](policy-result-contract.md):
 
 ```json
 {
-  "compliant": true,
+  "status": "passed",
+  "reason": null,
   "message": "Human-readable explanation",
   "details": {}
 }
 ```
 
-The framework currently requires:
+The framework requires:
 
 ```text
 result              → JSON object
-result.compliant    → boolean
+result.status       → "passed", "failed" or "indeterminate" (not null)
+result.reason       → "evidence_unavailable" or "needs_review" when
+                      indeterminate, null or left out otherwise
 result.message      → string
 result.details      → object
 ```
+
+Policies that haven't been migrated yet return `result.compliant` (boolean)
+instead of `status` and `reason`. A result with both `status` and `compliant`
+fails, because a migrated policy should drop `compliant`.
 
 Additional fields are allowed.
 
@@ -385,7 +404,7 @@ Example:
 ```json
 {
   "pass": true,
-  "reason": "Control passed"
+  "msg": "Control passed"
 }
 ```
 
@@ -517,7 +536,7 @@ python -m scripts.validate_engine
 Run framework unit tests:
 
 ```bash
-pytest --tb=line   tests/test_compliance_validator.py   tests/test_compliance_coverage.py
+pytest --tb=line   tests/test_compliance_validator.py   tests/test_compliance_coverage.py   tests/test_validate_engine.py
 ```
 
 Run the existing structural wiring tests:
@@ -533,7 +552,8 @@ mypy \
   validation \
   scripts/validate_engine.py \
   tests/test_compliance_validator.py \
-  tests/test_compliance_coverage.py
+  tests/test_compliance_coverage.py \
+  tests/test_validate_engine.py
 ```
 
 Run Pylint:
@@ -543,7 +563,8 @@ pylint \
   validation \
   scripts/validate_engine.py \
   tests/test_compliance_validator.py \
-  tests/test_compliance_coverage.py
+  tests/test_compliance_coverage.py \
+  tests/test_validate_engine.py
 ```
 
 ---

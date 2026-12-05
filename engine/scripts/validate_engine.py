@@ -10,6 +10,7 @@ from validation.fixtures import (
 from validation.opa_runner import OPAExecutionError, run_policy
 from validation.validator import (
     ResultContractError,
+    compare_result,
     validate_result_contract,
 )
 from validation.coverage import calculate_behavioral_coverage
@@ -24,7 +25,18 @@ FIXTURES_ROOT = (
     / "compliance"
 )
 
-def main() -> int:
+def print_mismatches(mismatches: list[tuple[str, object, object]]) -> None:
+    """Print the expected and actual value of each field a policy got wrong."""
+
+    for field, expected, actual in mismatches:
+        print(f"      Expected {field}: {expected}")
+        print(f"      Actual {field}:   {actual}")
+
+
+def main(
+    policies_root: Path = ENGINE_ROOT / "policies",
+    fixtures_root: Path = FIXTURES_ROOT,
+) -> int:
     """Run compliance policy verification and print a summary. """
 
     print("AutoAudit Compliance Engine Verification")
@@ -32,13 +44,13 @@ def main() -> int:
     print()
 
     try:
-        controls = discover_controls(ENGINE_ROOT / "policies")
+        controls = discover_controls(policies_root)
     except DiscoveryError as exc:
         print(f"Discovery failed: {exc}")
         return 1
 
     try:
-        fixture_paths = discover_fixtures(FIXTURES_ROOT)
+        fixture_paths = discover_fixtures(fixtures_root)
     except FixtureError as exc:
         print(f"Fixture discovery failed: {exc}")
         return 1
@@ -76,10 +88,9 @@ def main() -> int:
 
             validate_result_contract(result)
 
-            expected = fixture["expected"]["compliant"]
-            actual = result["compliant"]
+            mismatches = compare_result(fixture["expected"], result)
 
-            if actual == expected:
+            if not mismatches:
                 print(
                     f"PASS  {fixture['control_id']} - "
                     f"{fixture['scenario']}"
@@ -91,8 +102,7 @@ def main() -> int:
                     f"FAIL  {fixture['control_id']} - "
                     f"{fixture['scenario']}"
                 )
-                print(f"      Expected compliant: {expected}")
-                print(f"      Actual compliant:   {actual}")
+                print_mismatches(mismatches)
                 failed += 1
 
         except (
