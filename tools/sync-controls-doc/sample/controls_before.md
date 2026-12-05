@@ -24,6 +24,8 @@ This is a small sample of a controls.md file.
 | Manual | 1 | No API available |
 | Not Started | 5 | No collector implemented yet |
 
+<!-- progress:start -->
+<!-- progress:end -->
 ---
 
 ## Section 1: Sample Area One
