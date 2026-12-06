@@ -341,22 +341,95 @@ def test_control_verification_template_schemas() -> None:
     assert read.evidence_type == "screenshot"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "account_id is described as a 12-digit number but only length 12-20 "
-        "is enforced. See https://github.com/Hardhat-Enterprises/AutoAudit/issues/443"
-    ),
+@pytest.mark.parametrize(
+    "account_id",
+    [
+        "abcdefghijkl",
+        "12345678901a",
+        "12345678901",
+        "1234567890123",
+        "1234 5678901",
+        "１２３４５６７８９０１２",
+        "",
+    ],
 )
-def test_aws_account_id_must_be_numeric() -> None:
-    try:
+def test_aws_create_rejects_invalid_account_id(account_id: str) -> None:
+    with pytest.raises(ValidationError, match="account_id"):
         AWSConnectionCreate(
             name="Prod AWS",
-            account_id="abcdefghijkl",
+            account_id=account_id,
             access_key_id="AKIAEXAMPLE",
             secret_access_key="secret",  # pragma: allowlist secret
         )
-    except ValidationError:
-        return
-    raise AssertionError("non-numeric account_id was accepted")    
+
+
+@pytest.mark.parametrize(
+    "account_id",
+    [
+        "abcdefghijkl",
+        "12345678901a",
+        "12345678901",
+        "1234567890123",
+        "1234 5678901",
+        "１２３４５６７８９０１２",
+        "",
+    ],
+)
+def test_aws_update_rejects_invalid_account_id(account_id: str) -> None:
+    with pytest.raises(ValidationError, match="account_id"):
+        AWSConnectionUpdate(account_id=account_id)
+
+
+@pytest.mark.parametrize(
+    "account_id",
+    ["123456789012", "012345678901"],
+)
+def test_aws_create_accepts_valid_account_id(account_id: str) -> None:
+    connection = AWSConnectionCreate(
+        name="Prod AWS",
+        account_id=account_id,
+        access_key_id="AKIAEXAMPLE",
+        secret_access_key="secret",  # pragma: allowlist secret
+    )
+    assert connection.account_id == account_id
+
+
+@pytest.mark.parametrize(
+    "account_id",
+    ["123456789012", "012345678901"],
+)
+def test_aws_update_accepts_valid_account_id(account_id: str) -> None:
+    connection = AWSConnectionUpdate(account_id=account_id)
+    assert connection.account_id == account_id
+
+
+def test_aws_update_account_id_is_optional() -> None:
+    connection = AWSConnectionUpdate(name="Updated AWS")
+    assert connection.account_id is None
+
+
+def test_aws_create_requires_account_id() -> None:
+    with pytest.raises(ValidationError, match="account_id"):
+        AWSConnectionCreate(
+            name="Prod AWS",
+            access_key_id="AKIAEXAMPLE",
+            secret_access_key="secret",  # pragma: allowlist secret
+        )
+
+
+def test_aws_read_preserves_legacy_account_id() -> None:
+    now = datetime.utcnow()
+
+    connection = AWSConnectionRead(
+        id=1,
+        user_id=1,
+        name="Legacy AWS",
+        account_id="abcdefghijkl",
+        access_key_id="AKIAEXAMPLE",
+        region="us-east-1",
+        is_active=True,
+        created_at=now,
+        updated_at=now,
+    )
+
+    assert connection.account_id == "abcdefghijkl"
