@@ -336,10 +336,58 @@ The hooks will now run automatically on every `git commit`.
 | `detect-private-key` | Blocks commits containing private keys |
 | `ruff` | Python linting with auto-fix |
 | `ruff-format` | Python formatting |
+| `prettier` | Formats JSON, JSONC and JSON5; stops the commit so you can review any fixes |
 | `trailing-whitespace` | Removes trailing whitespace |
 | `end-of-file-fixer` | Ensures files end with a newline |
 | `check-yaml` | Validates YAML syntax |
 | `check-merge-conflict` | Blocks accidental merge conflict markers |
+
+### Prettier formatting
+
+Prettier checks JSON formatting before you commit, so you can fix problems
+locally instead of finding them after a push. The hook uses **Prettier 3.3.3**,
+set in `.pre-commit-config.yaml`. This falls within the version range used by
+Super-Linter v7.1.0 in CI. Check the version when upgrading Super-Linter.
+
+The hook formats staged `.json`, `.jsonc` and `.json5` files. It skips the
+generated `.gitleaks-baseline.json`, matching CI. Ruff still handles Python;
+Engine and Backend CI have Markdown and YAML Prettier checks turned off.
+
+Run the setup commands above once to enable the hooks. The first Prettier run
+needs internet access to download the formatter and its Node environment.
+Pre-commit keeps these in its own environment and reuses them on later runs.
+
+You can also run it on a file from the repo root:
+
+```bash
+pre-commit run prettier --files engine/tests/fixtures/compliance/cis_1_1_1/compliant.json
+```
+
+When Prettier fixes a file, the hook reports **Failed** and stops the commit.
+That gives you a chance to review the changes with `git diff`. Stage the file
+again and retry. If it still fails, read the output for formatting or syntax
+errors that need attention.
+
+To try it out, create a temporary `prettier-hook-check.json` with this content:
+
+```json
+{"example":[1,2,3],"enabled":true}
+```
+
+Stage it with `git add prettier-hook-check.json`, then run
+`pre-commit run prettier --files prettier-hook-check.json`. You should see
+**Failed** because Prettier formatted the file. Review it, stage it again, and
+repeat the check. This time it should show **Passed**.
+
+Stage the test file before running the check: pre-commit uses Git's diff to
+detect changes, so it can report **Passed** for an untracked file even after
+formatting it. When finished, run
+`git restore --staged -- prettier-hook-check.json` and delete the temporary
+file. This test does not need a commit or push.
+
+This hook addresses [#448](https://github.com/Hardhat-Enterprises/AutoAudit/issues/448).
+For the upstream version reference, see the
+[Super-Linter v7.1.0 dependencies](https://github.com/super-linter/super-linter/blob/v7.1.0/dependencies/package.json).
 
 ### Excluded paths
 
