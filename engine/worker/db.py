@@ -258,7 +258,7 @@ def update_scan_result(
     Args:
         session: Database session
         result_id: The scan_result.id to update
-        status: New status (passed, failed, error)
+        status: New status (a value allowed by ck_scan_result_status)
         message: Human-readable result message
         evidence: Details from OPA evaluation
     """
