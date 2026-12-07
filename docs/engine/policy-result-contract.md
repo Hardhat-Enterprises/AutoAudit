@@ -2,7 +2,7 @@
 
 What a Rego policy returns, and what the worker does with it.
 
-Read this before migrating a policy to the new statuses (TEAM-017, 018 and 020).
+Read this before migrating a policy to the new statuses.
 
 Policies used to return only `compliant: true/false`, with `false` as the default. That meant "we couldn't tell" came out as a fail. This contract adds `status`, so a policy can say passed, failed or indeterminate, and `reason`, so an indeterminate result says why.
 
@@ -66,7 +66,7 @@ default result := {
 
 If none of the policy's rules match, the worker gets `status: null` and records an **error**. That way a gap in the policy shows up as something to fix, instead of looking like the tenant failed.
 
-Missing evidence is not a gap in the policy. Handle it with its own rule that returns `indeterminate` with `evidence_unavailable`, so it never falls through to the default.
+Missing evidence is not a gap in the policy. Check the evidence first, in an `evidence_complete` rule, and return `indeterminate` with `evidence_unavailable` when it fails, so missing or malformed evidence never falls through to the default.
 
 ## How the worker reads the result
 
@@ -87,11 +87,11 @@ Once a policy returns `status`, the worker ignores `compliant`. When you migrate
 
 ### Reason
 
-The worker doesn't save `reason` yet. That comes in TEAM-025 (sprint 3), which also makes an indeterminate result without a valid reason an error. Add `reason` when you migrate a policy anyway, so each policy only needs migrating once. Fixtures already check it, so it's tested before the worker uses it.
+The worker doesn't save `reason` yet. Once it does, an indeterminate result without a valid reason will be an error. Add `reason` when you migrate a policy anyway, so each policy only needs migrating once. Fixtures already check it, so it's tested before the worker uses it.
 
 ## Example policy
 
-A made-up control that checks a single setting, `feature_enabled`. It shows all three statuses, both reasons and the null default.
+A made-up control that checks a single setting, `feature_enabled`, and a list of `exceptions`. It shows all three statuses, both reasons, the `evidence_complete` check and the null default.
 
 ```rego
 package example.control_0_0_0
@@ -109,14 +109,20 @@ setting := object.get(input, "feature_enabled", null)
 
 exceptions := object.get(input, "exceptions", [])
 
-# The collector didn't return the setting, so we can't tell.
+# Only assess the control when the evidence is there and has the right types.
+evidence_complete if {
+    is_boolean(setting)
+    is_array(exceptions)
+}
+
+# The evidence is missing or malformed, so we can't tell.
 result := {
     "status": "indeterminate",
     "reason": "evidence_unavailable",
-    "message": "Unable to check the setting because it was missing from the collected data",
+    "message": "Unable to check the setting because it was missing or invalid in the collected data",
     "details": {"evidence_available": false},
 } if {
-    setting == null
+    not evidence_complete
 }
 
 result := {
@@ -125,6 +131,7 @@ result := {
     "message": "The feature is enabled",
     "details": {"feature_enabled": true},
 } if {
+    evidence_complete
     setting == true
     count(exceptions) == 0
 }
@@ -136,6 +143,7 @@ result := {
     "message": "The feature is enabled with exceptions",
     "details": {"feature_enabled": true, "exceptions": exceptions},
 } if {
+    evidence_complete
     setting == true
     count(exceptions) > 0
 }
@@ -146,11 +154,12 @@ result := {
     "message": "The feature is disabled",
     "details": {"feature_enabled": false},
 } if {
+    evidence_complete
     setting == false
 }
 ```
 
-If `feature_enabled` came back as something unexpected, like a string, no rule matches and the default `null` becomes an error.
+Every assessed rule checks `evidence_complete`, so a `passed` or `failed` result always comes from complete evidence. If `feature_enabled` came back as a string, or `exceptions` as something other than a list, the result is `indeterminate` with `evidence_unavailable`. The null default only shows up if a later change leaves a case no rule covers.
 
 ## Fixtures
 
@@ -160,4 +169,4 @@ When you migrate a policy, change its fixtures to expect `status`, and `reason` 
 "expected": { "status": "indeterminate", "reason": "evidence_unavailable" }
 ```
 
-Fixtures for policies that haven't been migrated still expect `compliant` and keep working. The fixture check fails if a policy returns both `status` and `compliant`, or returns a null `status`. See [compliance engine verification](compliance-engine-verification.md).
+Fixtures for policies that haven't been migrated still expect `compliant` and keep working. The fixture check fails if a policy returns both `status` and `compliant`, returns a null `status`, or uses a different field from its fixture, so migrate a policy and its fixtures together. See [compliance engine verification](compliance-engine-verification.md).
