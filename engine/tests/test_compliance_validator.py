@@ -142,9 +142,19 @@ def test_invalid_status_result(result, error):
             {"status": "indeterminate", "reason": "evidence_unavailable"},
             [("reason", "needs_review", "evidence_unavailable")],
         ),
-        # a status fixture doesn't accept an old compliant result
-        ({"status": "passed"}, {"compliant": True}, [("status", "passed", None)]),
     ],
 )
 def test_compare_result(expected, result, mismatches):
     assert compare_result(expected, result) == mismatches
+
+
+@pytest.mark.parametrize(
+    ("expected", "result", "error"),
+    [
+        ({"compliant": True}, {"status": "passed", "reason": None}, "update the fixture"),
+        ({"status": "passed"}, {"compliant": True}, "migrate the policy"),
+    ],
+)
+def test_compare_result_rejects_unmigrated_side(expected, result, error):
+    with pytest.raises(ResultContractError, match=error):
+        compare_result(expected, result)

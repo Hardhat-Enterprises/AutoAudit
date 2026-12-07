@@ -106,8 +106,21 @@ def compare_result(expected: dict, result: dict) -> list[tuple[str, object, obje
     """Return (field, expected, actual) for each field the result gets wrong.
 
     A fixture that expects ``status`` is compared on ``status`` and
-    ``reason``. An older fixture is compared on ``compliant``.
+    ``reason``. An older fixture is compared on ``compliant``. Raises
+    ResultContractError when the fixture and the policy use different
+    fields, since that means one of them hasn't been migrated.
     """
+
+    if ("status" in expected) != ("status" in result):
+        if "status" in result:
+            raise ResultContractError(
+                "Policy returns 'status' but the fixture expects 'compliant'; "
+                "update the fixture to expect 'status'"
+            )
+        raise ResultContractError(
+            "Fixture expects 'status' but the policy returns 'compliant'; "
+            "migrate the policy to return 'status'"
+        )
 
     fields = ("status", "reason") if "status" in expected else ("compliant",)
 
