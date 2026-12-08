@@ -1,0 +1,39 @@
+"""Add reason to scan results.
+
+Adds a nullable reason column to scan_result, with a CHECK on the allowed
+values. It says why a result is indeterminate, as defined in
+docs/engine/policy-result-contract.md.
+
+Revision ID: 89a4215fe768
+Revises: 3f9a1c7d5b20
+Create Date: 2026-12-08
+"""
+
+from typing import Sequence, Union
+
+import sqlalchemy as sa
+from alembic import op
+
+# revision identifiers, used by Alembic.
+revision: str = "89a4215fe768"
+down_revision: Union[str, Sequence[str], None] = "3f9a1c7d5b20"
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    """Upgrade schema."""
+    op.add_column(
+        "scan_result", sa.Column("reason", sa.String(length=30), nullable=True)
+    )
+    op.create_check_constraint(
+        "ck_scan_result_reason",
+        "scan_result",
+        "reason IN ('evidence_unavailable', 'needs_review')",
+    )
+
+
+def downgrade() -> None:
+    """Downgrade schema."""
+    op.drop_constraint("ck_scan_result_reason", "scan_result", type_="check")
+    op.drop_column("scan_result", "reason")

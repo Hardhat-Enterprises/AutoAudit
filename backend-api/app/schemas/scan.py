@@ -36,6 +36,7 @@ class ScanResultRead(BaseModel):
     scan_id: int
     control_id: str
     status: str  # allowed values: ck_scan_result_status on scan_result
+    reason: str | None  # allowed values: ck_scan_result_reason on scan_result
     message: str | None
     evidence: dict | None
     created_at: datetime

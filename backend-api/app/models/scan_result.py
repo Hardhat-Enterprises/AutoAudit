@@ -25,6 +25,10 @@ class ScanResult(Base):
             "'not_assessable', 'error', 'skipped')",
             name="ck_scan_result_status",
         ),
+        CheckConstraint(
+            "reason IN ('evidence_unavailable', 'needs_review')",
+            name="ck_scan_result_reason",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -33,6 +37,8 @@ class ScanResult(Base):
 
     # Only passed and failed count toward the compliance score.
     status: Mapped[str] = mapped_column(String(20), nullable=False)
+    # Why a result is indeterminate. See docs/engine/policy-result-contract.md.
+    reason: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
     message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     evidence: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
 
