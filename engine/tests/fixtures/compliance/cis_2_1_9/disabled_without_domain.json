@@ -1,0 +1,17 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.9",
+  "scenario": "DKIM is disabled on a config with no Domain",
+  "input": {
+    "dkim_configs": [
+      {
+        "Enabled": false
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

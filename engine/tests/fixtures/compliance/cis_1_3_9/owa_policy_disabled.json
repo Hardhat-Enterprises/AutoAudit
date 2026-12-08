@@ -1,0 +1,16 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.3.9",
+  "scenario": "Default OWA policy disables Bookings mailbox creation",
+  "input": {
+    "default_policy_bookings_mailbox_creation_enabled": false,
+    "bookings_enabled": true,
+    "policies_with_bookings": [],
+    "total_policies": 1
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

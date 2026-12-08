@@ -1,0 +1,14 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.4.4",
+  "scenario": "zap_enabled true with no Teams protection policy object",
+  "input": {
+    "zap_enabled": true,
+    "teams_protection_policy": null
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

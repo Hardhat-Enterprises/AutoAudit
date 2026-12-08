@@ -1,0 +1,25 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.5.3",
+  "scenario": "One policy allows additional storage providers while another is missing the setting",
+  "input": {
+    "owa_policies": [
+      {
+        "Name": "OwaMailboxPolicy-Default",
+        "IsDefault": true
+      },
+      {
+        "Name": "Executives",
+        "IsDefault": false,
+        "AdditionalStorageProvidersAvailable": true
+      }
+    ],
+    "total_policies": 2,
+    "policies_with_external_storage": ["Executives"]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

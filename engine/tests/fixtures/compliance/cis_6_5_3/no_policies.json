@@ -1,0 +1,16 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.5.3",
+  "scenario": "No OWA mailbox policies returned",
+  "input": {
+    "owa_policies": [],
+    "total_policies": 0,
+    "policies_with_external_storage": []
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}
