@@ -1,0 +1,22 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.8",
+  "scenario": "Domain publishes more than one SPF record (permerror)",
+  "input": {
+    "domains": [
+      {
+        "domain": "contoso.com",
+        "is_verified": true,
+        "spf_record": null,
+        "spf_error": "Multiple SPF records",
+        "dmarc_record": null,
+        "dmarc_error": null
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}
