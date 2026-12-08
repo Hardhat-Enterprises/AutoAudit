@@ -16,10 +16,46 @@ package cis.microsoft_365_foundations.v6_0_0.control_7_2_9
 import rego.v1
 
 default result := {
-	"compliant": false,
-	"message": "Unable to determine guest access expiration configuration",
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
 	"details": {},
 }
+
+evidence := input if is_object(input) else := {}
+
+expiration_required := object.get(evidence, "external_user_expiration_required", null)
+
+expire_in_days := object.get(evidence, "external_user_expire_in_days", null)
+
+# SharePoint accepts 30 to 730 days, so a value outside that range can't be
+# the real setting.
+evidence_complete if {
+	expiration_required == true
+	is_number(expire_in_days)
+	expire_in_days >= 30
+	expire_in_days <= 730
+}
+
+# Expiration being off already fails, whatever the day count says.
+evidence_complete if expiration_required == false
+
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": "Unable to determine guest access expiration configuration",
+	"details": {
+		"evidence_available": false,
+		"external_user_expiration_required": expiration_required,
+		"external_user_expire_in_days": expire_in_days,
+	},
+} if {
+	not evidence_complete
+}
+
+status_for(true) := "passed"
+
+status_for(false) := "failed"
 
 # CIS recommends ExternalUserExpirationRequired = True and
 # ExternalUserExpireInDays <= 30 (the tenant default is False / 60).
@@ -28,24 +64,21 @@ default result := {
 default compliant := false
 
 compliant if {
-	input.external_user_expiration_required == true
-	input.external_user_expire_in_days <= 30
+	expiration_required == true
+	is_number(expire_in_days)
+	expire_in_days <= 30
 }
 
-# The guard below requires expiration_required to actually be a boolean
-# (i.e. the collector ran and returned real evidence) before evaluating
-# compliant, so a missing/null collector result fails closed via the
-# "unable to determine" default above instead of silently evaluating
-# against undefined data.
 result := output if {
-	is_boolean(object.get(input, "external_user_expiration_required", null))
+	evidence_complete
 
 	output := {
-		"compliant": compliant,
+		"status": status_for(compliant),
+		"reason": null,
 		"message": generate_message(compliant),
 		"details": {
-			"external_user_expiration_required": input.external_user_expiration_required,
-			"external_user_expire_in_days": object.get(input, "external_user_expire_in_days", null),
+			"external_user_expiration_required": expiration_required,
+			"external_user_expire_in_days": expire_in_days,
 		},
 	}
 }

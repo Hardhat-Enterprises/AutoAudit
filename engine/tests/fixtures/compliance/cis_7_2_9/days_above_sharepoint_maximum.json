@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "7.2.9",
+  "scenario": "Expiration is required with 731 days, above SharePoint's 730-day maximum",
+  "input": {
+    "external_user_expiration_required": true,
+    "external_user_expire_in_days": 731
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}
