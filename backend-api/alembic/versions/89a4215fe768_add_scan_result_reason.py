@@ -13,9 +13,7 @@ Create Date: 2026-12-08
 from typing import Sequence, Union
 
 import sqlalchemy as sa
-# Engine CI lints this file without alembic installed, so pylint resolves
-# "alembic" to the backend-api/alembic folder.
-from alembic import op  # pylint: disable=no-name-in-module
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "89a4215fe768"
