@@ -19,7 +19,10 @@
       "automation_status": "ready",
       "data_collector_id": "entra.roles.cloud_only_admins",
       "policy_file": "1.1.1_admin_cloud_only.rego",
-      "requires_permissions": ["User.Read.All", "RoleManagement.Read.Directory"],
+      "requires_permissions": [
+        "User.Read.All",
+        "RoleManagement.Read.Directory"
+      ],
       "notes": null
     },
     {
@@ -34,7 +37,11 @@
       "automation_status": "ready",
       "data_collector_id": "entra.roles.privileged_roles",
       "policy_file": "1.1.3_global_admin_count.rego",
-      "requires_permissions": ["RoleManagement.Read.Directory", "User.Read.All", "Group.Read.All"],
+      "requires_permissions": [
+        "RoleManagement.Read.Directory",
+        "User.Read.All",
+        "Group.Read.All"
+      ],
       "notes": null
     }
   ]
