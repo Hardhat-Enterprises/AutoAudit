@@ -17,7 +17,7 @@ test_compliant_service_principal_disabled if {
         },
         "collector_error": null,
     }
-    result.compliant == true
+    result.status == "passed"
     result.details.service_principal_exists == true
     result.details.account_enabled == false
     count(result.affected_resources) == 0
@@ -34,7 +34,7 @@ test_non_compliant_service_principal_not_created if {
         "service_principal": null,
         "collector_error": null,
     }
-    result.compliant == false
+    result.status == "failed"
     result.details.service_principal_exists == false
     count(result.affected_resources) == 1
 }
@@ -54,7 +54,7 @@ test_non_compliant_service_principal_enabled if {
         },
         "collector_error": null,
     }
-    result.compliant == false
+    result.status == "failed"
     result.details.account_enabled == true
     count(result.affected_resources) == 1
 }
@@ -74,7 +74,7 @@ test_result_details_structure if {
         },
         "collector_error": null,
     }
-    _ = result.compliant
+    _ = result.status
     _ = result.message
     _ = result.affected_resources
     _ = result.details.service_principal_exists

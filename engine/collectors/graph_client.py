@@ -117,6 +117,13 @@ class GraphClient:
         """Get members of a directory role."""
         return await self.get_all_pages(f"/directoryRoles/{role_id}/members")
 
+    async def get_group_transitive_user_members(self, group_id: str) -> list[dict[str, Any]]:
+        """Get every user in a group, including through nested groups."""
+        return await self.get_all_pages(
+            f"/groups/{group_id}/transitiveMembers/microsoft.graph.user",
+            params={"$select": "id,userPrincipalName,displayName"},
+        )
+
     async def get_conditional_access_policies(self) -> list[dict[str, Any]]:
         """Get all Conditional Access policies."""
         return await self.get_all_pages("/identity/conditionalAccess/policies")    

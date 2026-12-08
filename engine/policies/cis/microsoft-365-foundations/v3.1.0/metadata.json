@@ -34,7 +34,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.roles.privileged_roles",
       "policy_file": "1.1.3_global_admin_count.rego",
-      "requires_permissions": ["RoleManagement.Read.Directory", "User.Read.All"],
+      "requires_permissions": ["RoleManagement.Read.Directory", "User.Read.All", "Group.Read.All"],
       "notes": null
     }
   ]

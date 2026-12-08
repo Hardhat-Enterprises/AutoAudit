@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.3.7",
+  "scenario": "Service principal has never been created",
+  "input": {
+    "service_principal_exists": false,
+    "account_enabled": null,
+    "service_principal": null
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

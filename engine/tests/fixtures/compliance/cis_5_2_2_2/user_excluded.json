@@ -3,7 +3,7 @@
   "benchmark": "microsoft-365-foundations",
   "version": "v6.0.0",
   "control_id": "5.2.2.2",
-  "scenario": "MFA policy excludes a break-glass account (surfaced for review, still compliant)",
+  "scenario": "Only MFA policy excludes a break-glass account",
   "input": {
     "policies_requiring_mfa": [
       {
@@ -30,6 +30,7 @@
     ]
   },
   "expected": {
-    "compliant": true
+    "status": "indeterminate",
+    "reason": "needs_review"
   }
 }
