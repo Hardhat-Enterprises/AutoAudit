@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.2.2",
+  "scenario": "shared_mailboxes is null",
+  "input": {
+    "shared_mailboxes": null
+  },
+  "expected": {
+    "compliant": false
+  }
+}
