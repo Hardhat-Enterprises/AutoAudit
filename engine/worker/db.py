@@ -252,6 +252,7 @@ def update_scan_result(
     status: str,
     message: str | None = None,
     evidence: dict | None = None,
+    reason: str | None = None,
 ) -> None:
     """Update a scan result record.
 
@@ -261,9 +262,11 @@ def update_scan_result(
         status: New status (a value allowed by ck_scan_result_status)
         message: Human-readable result message
         evidence: Details from OPA evaluation
+        reason: Why the result is indeterminate (ck_scan_result_reason).
+            Always written, so a new status never keeps an old reason.
     """
-    updates = ["status = :status", "updated_at = now()"]
-    params = {"result_id": result_id, "status": status}
+    updates = ["status = :status", "reason = :reason", "updated_at = now()"]
+    params = {"result_id": result_id, "status": status, "reason": reason}
 
     if message is not None:
         updates.append("message = :message")

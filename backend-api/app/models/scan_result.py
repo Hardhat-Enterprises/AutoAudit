@@ -26,7 +26,8 @@ class ScanResult(Base):
             name="ck_scan_result_status",
         ),
         CheckConstraint(
-            "reason IN ('evidence_unavailable', 'needs_review')",
+            "reason IS NULL OR (status = 'indeterminate' "
+            "AND reason IN ('evidence_unavailable', 'needs_review'))",
             name="ck_scan_result_reason",
         ),
     )

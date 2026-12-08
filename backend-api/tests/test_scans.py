@@ -585,9 +585,9 @@ async def test_results_rejects_unknown_status_filter(
 
     assert resp.status_code == 422, resp.text  # nosec B101
 
+
 async def test_scan_result_reason(auth_client, registered_user, db_session):
-    """The results API returns reason, and the DB only accepts the reasons
-    in docs/engine/policy-result-contract.md."""
+    """The results API returns reason for each result."""
     email, _ = registered_user
     scan = await _make_scan(db_session, await _user_id_for(db_session, email))
     db_session.add_all(
@@ -618,10 +618,21 @@ async def test_scan_result_reason(auth_client, registered_user, db_session):
         "1.1.3": "needs_review",
     }
 
+
+@pytest.mark.parametrize(
+    "status_, reason",
+    [("indeterminate", "unknown"), ("passed", "needs_review")],
+)
+async def test_scan_result_reason_check_constraint(
+    registered_user, db_session, status_, reason
+):
+    """The DB only accepts the reasons in docs/engine/policy-result-contract.md,
+    and only on indeterminate results."""
+    email, _ = registered_user
+    scan = await _make_scan(db_session, await _user_id_for(db_session, email))
+
     db_session.add(
-        ScanResult(
-            scan_id=scan.id, control_id="1.1.4", status="indeterminate", reason="unknown"
-        )
+        ScanResult(scan_id=scan.id, control_id="1.1.1", status=status_, reason=reason)
     )
     with pytest.raises(IntegrityError, match="ck_scan_result_reason"):
         await db_session.flush()

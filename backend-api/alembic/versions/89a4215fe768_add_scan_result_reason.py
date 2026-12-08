@@ -1,8 +1,9 @@
 """Add reason to scan results.
 
-Adds a nullable reason column to scan_result, with a CHECK on the allowed
-values. It says why a result is indeterminate, as defined in
-docs/engine/policy-result-contract.md.
+Adds a nullable reason column to scan_result. It says why a result is
+indeterminate, as defined in docs/engine/policy-result-contract.md. A CHECK
+allows only the reasons in that doc, and only on indeterminate results.
+Existing indeterminate rows have no reason, so it isn't required.
 
 Revision ID: 89a4215fe768
 Revises: 3f9a1c7d5b20
@@ -29,7 +30,8 @@ def upgrade() -> None:
     op.create_check_constraint(
         "ck_scan_result_reason",
         "scan_result",
-        "reason IN ('evidence_unavailable', 'needs_review')",
+        "reason IS NULL OR (status = 'indeterminate' "
+        "AND reason IN ('evidence_unavailable', 'needs_review'))",
     )
 
 
