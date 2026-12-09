@@ -15,7 +15,7 @@ RUN adduser --disabled-password --gecos "" --uid 1000 appuser
 RUN chown appuser:appuser /app
 
 # Install uv
-RUN pip install uv
+RUN pip install --no-cache-dir uv==0.13.12
 
 # Copy dependency files and install dependencies
 COPY --chown=appuser:appuser backend-api/pyproject.toml backend-api/uv.lock ./
