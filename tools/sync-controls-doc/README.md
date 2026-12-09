@@ -34,6 +34,7 @@ message for each thing a person has to do by hand (see "New controls").
 | CIS Automated and CIS Manual | `benchmark_audit_type` |
 | The five "Our Implementation Status" counts | the table below |
 | `*Last Updated: YYYY-MM-DD*` | today, but only when something else changed |
+| The progress table between the <!-- progress:start --> and <!-- progress:end --> markers | counts per section and the share of CIS-automatable controls that are automated |
 
 | Metadata status | Our Audit Type | Status |
 |---|---|---|
