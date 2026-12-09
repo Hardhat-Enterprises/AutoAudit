@@ -9,7 +9,9 @@
 #    • The blocked senders list
 #    • The blocked domains list
 #   The recommended state is: Do not define any Allowed domains
-#  
+#   Every inbound anti-spam policy is checked, not only the default: each must
+#   pass. Any policy with an allowed domain fails the control; it passes only
+#   when every policy's AllowedSenderDomains is known to be empty or null.
 # related_resources:
 # - ref: https://www.cisecurity.org/benchmark/microsoft_365
 #   description: CIS Microsoft 365 Foundations Benchmark
@@ -25,46 +27,97 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_2_1_14
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {"status": null, "reason": null, "message": "Unable to evaluate this control", "details": {}}
 
-allowed_sender_domains := object.get(
-    input,
-    "allowed_sender_domains",
-    object.get(object.get(input, "default_policy", {}), "AllowedSenderDomains", null)
-)
+# Every inbound anti-spam policy, as Get-HostedContentFilterPolicy returns
+# them. The collector's default_policy and allowed_sender_domains only cover
+# the default policy.
+policies := object.get(input, "content_filter_policies", null) if is_object(input) else := null
 
-allowed_sender_domains_undefined := true if {
-    allowed_sender_domains != null
-    count(allowed_sender_domains) == 0
+# null or [] is empty, and a list with a non-blank string has entries. The
+# collector returns ConvertTo-Json output, which writes an empty collection
+# as [], so {} or any other value can't be judged.
+list_empty(value) if value == null
+
+list_empty(value) if value == []
+
+# One non-blank string is a known entry, which fails the control whatever
+# the other members are.
+list_has_entries(value) if {
+    is_array(value)
+    some item in value
+    is_string(item)
+    trim_space(item) != ""
 }
 
-allowed_sender_domains_undefined := false if {
-    allowed_sender_domains != null
-    count(allowed_sender_domains) > 0
+policy_clean(p) if {
+    is_object(p)
+    "AllowedSenderDomains" in object.keys(p)
+    list_empty(p.AllowedSenderDomains)
 }
 
-allowed_sender_domains_undefined := null if {
-    allowed_sender_domains == null
+policy_allows_domains(p) if {
+    is_object(p)
+    list_has_entries(p.AllowedSenderDomains)
 }
 
-result := output if {
-    # Ensure all inbound policies pass
-    compliant := allowed_sender_domains_undefined == true
+failing_policies := [p |
+    is_array(policies)
+    some p in policies
+    policy_allows_domains(p)
+]
 
-    output := {
-        "compliant": compliant,
-        "message": generate_message(allowed_sender_domains_undefined),
-        "affected_resources": generate_affected_resources(allowed_sender_domains_undefined),
-        "details": {
-            "AllowedSenderDomains": allowed_sender_domains
-        }
+# Every policy is known to be clean.
+evidence_complete if {
+    is_array(policies)
+    count(policies) > 0
+    every p in policies {
+        policy_clean(p)
     }
 }
 
-generate_message(true) := "AllowedSenderDomains is undefined for the policy"
-generate_message(false) := "AllowedSenderDomains is defined for the policy"
-generate_message(null) := "Unable to determine the AllowedSenderDomains status for the policy"
+# Or one policy already allows a domain.
+evidence_complete if count(failing_policies) > 0
 
-generate_affected_resources(true) := []
-generate_affected_resources(false) := ["HostedContentFilterPolicy"]
-generate_affected_resources(null) := ["HostedContentFilterPolicy status unknown"]
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine the AllowedSenderDomains status because inbound anti-spam policy data was missing",
+    "details": {"evidence_available": false},
+} if {
+    not evidence_complete
+}
+
+status_for(true) := "passed"
+
+status_for(false) := "failed"
+
+policy_name(p) := p.Name if {
+    is_string(p.Name)
+    trim_space(p.Name) != ""
+} else := p.Identity if {
+    is_string(p.Identity)
+    trim_space(p.Identity) != ""
+} else := "unnamed policy"
+
+failing_names := [policy_name(p) | some p in failing_policies]
+
+result := output if {
+    evidence_complete
+    compliant := count(failing_policies) == 0
+
+    output := {
+        "status": status_for(compliant),
+        "reason": null,
+        "message": generate_message(compliant),
+        "affected_resources": failing_names,
+        "details": {
+            "total_policies": count(policies),
+            "policies_with_allowed_domains": [{"name": policy_name(p), "AllowedSenderDomains": p.AllowedSenderDomains} | some p in failing_policies],
+        },
+    }
+}
+
+generate_message(true) := "No inbound anti-spam policy defines allowed sender domains"
+
+generate_message(false) := sprintf("%d inbound anti-spam policy(ies) define allowed sender domains: %s", [count(failing_policies), concat(", ", failing_names)])

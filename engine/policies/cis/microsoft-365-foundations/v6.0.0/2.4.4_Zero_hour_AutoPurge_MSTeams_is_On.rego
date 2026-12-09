@@ -21,35 +21,45 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_2_4_4
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {"status": null, "reason": null, "message": "Unable to evaluate this control", "details": {}}
 
 required_fields := {
     "ZeroHourAutoPurgeEnabled": true
 }
 
-zap_enabled := object.get(
-    input,
-    "zap_enabled",
-    object.get(object.get(input, "teams_protection_policy", {}), "ZapEnabled", null)
-)
+# The collector's top-level zap_enabled is the evidence this policy reads.
+zap_enabled := object.get(input, "zap_enabled", null) if is_object(input) else := null
+
+evidence_complete if is_boolean(zap_enabled)
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine if Zero-hour auto purge is enabled for Microsoft Teams because the Teams protection policy was missing",
+    "details": {"evidence_available": false},
+} if {
+    not evidence_complete
+}
+
+status_for(true) := "passed"
+
+status_for(false) := "failed"
 
 zero_hour_auto_purge_enabled := true if {
     zap_enabled == true
 }
 
 zero_hour_auto_purge_enabled := false if {
-    zap_enabled != true
-}
-
-zero_hour_auto_purge_enabled := null if {
-    not zap_enabled
+    zap_enabled == false
 }
 
 result := output if {
+    evidence_complete
     compliant := zero_hour_auto_purge_enabled == true
 
     output := {
-        "compliant": compliant,
+        "status": status_for(compliant),
+        "reason": null,
         "message": generate_message(zero_hour_auto_purge_enabled),
         "affected_resources": generate_affected_resources(zero_hour_auto_purge_enabled),
         "details": {
@@ -60,8 +70,6 @@ result := output if {
 
 generate_message(true) := "Zero-hour auto purge is enabled for Microsoft Teams"
 generate_message(false) := "Zero-hour auto purge is not enabled for Microsoft Teams"
-generate_message(null) := "Unable to determine if Zero-hour auto purge is enabled for Microsoft Teams"
 
 generate_affected_resources(true) := []
 generate_affected_resources(false) := ["TeamsProtectionPolicy"]
-generate_affected_resources(null) := ["TeamsProtectionPolicy status unknown"]

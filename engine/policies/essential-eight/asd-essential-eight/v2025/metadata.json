@@ -368,7 +368,7 @@
     {
       "control_id": "E8-POS-1.1",
       "title": "Operating system patches applied within the required timeframe",
-      "description": "Patches for operating systems are applied within two weeks of release on internet-facing and other high-risk systems. Assessed from Intune Windows Update for Business ring configuration, using the weakest ring.",
+      "description": "Patches for operating systems are applied within two weeks of release on internet-facing and other high-risk systems. Assessed from Intune Windows Update for Business ring configuration; every ring is checked and one failing ring fails the control.",
       "severity": "high",
       "service": "Intune",
       "maturity_level": "ML1",

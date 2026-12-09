@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "7.2.10",
+  "scenario": "Reauthentication settings missing from the collected data",
+  "input": {
+    "email_attestation_required": null,
+    "email_attestation_reauth_days": null
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

@@ -41,15 +41,19 @@ class HostedContentFilterDataCollector(BasePowerShellCollector):
         elif isinstance(policies, dict):
             policies = [policies]
 
+        # The summaries skip rows that aren't objects. content_filter_policies
+        # keeps them so CIS 2.1.14 can judge the raw list.
+        rows = [p for p in policies if isinstance(p, dict)]
+
         # Get default policy settings
         default_policy = next(
-            (p for p in policies if p.get("IsDefault")),
-            policies[0] if policies else None
+            (p for p in rows if p.get("IsDefault")),
+            rows[0] if rows else None
         )
 
         return {
             "content_filter_policies": policies,
-            "total_policies": len(policies),
+            "total_policies": len(rows),
             "default_policy": default_policy,
             "allowed_sender_domains": default_policy.get("AllowedSenderDomains", []) if default_policy else [],
             "allowed_senders": default_policy.get("AllowedSenders", []) if default_policy else [],

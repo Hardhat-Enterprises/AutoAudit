@@ -457,14 +457,202 @@ The current fixture suite contains seven behavioural scenarios.
 
 ### CIS 1.1.3 — Global Administrator count
 
-The policy requires between two and four Global Administrators.
+The policy requires between two and four Global Administrators, counting
+users in role-assignable groups once. If the collector couldn't expand a
+group, the count can't be trusted.
 
 Current fixtures verify:
 
 ```text
-3 administrators → compliant
-1 administrator  → non-compliant
-5 administrators → non-compliant
+2, 3 or 4 administrators          → passed
+valid count, admin list empty     → passed
+valid count, admin list omitted   → passed
+0, 1, 5 or 10 administrators      → failed
+count missing                     → indeterminate (evidence unavailable)
+group expansion failed            → indeterminate (evidence unavailable)
+```
+
+The v3.1.0 policy keeps its `compliant` result: a group expansion error is
+non-compliant, and `error: null` is ignored.
+
+### CIS 1.3.7 — Third-party storage restricted in Microsoft 365 on the web
+
+The policy passes when the Third Party Storage Services service principal
+exists and is disabled.
+
+Current fixtures verify:
+
+```text
+service principal disabled              → passed
+service principal enabled               → failed
+service principal never created         → failed
+service principal exists, enabled null  → indeterminate (evidence unavailable)
+no data                                 → indeterminate (evidence unavailable)
+```
+
+### CIS 1.3.9 — Shared Bookings pages restricted
+
+The policy passes when the default OWA policy or the tenant-wide setting
+restricts Bookings.
+
+Current fixtures verify:
+
+```text
+OWA policy disables Bookings               → passed
+tenant disables Bookings, OWA flag missing → passed
+both allow Bookings                        → failed
+OWA allows Bookings, tenant flag missing   → indeterminate (evidence unavailable)
+no data                                    → indeterminate (evidence unavailable)
+```
+
+### CIS 2.1.1 — Safe Links for Office applications
+
+The policy passes when any Safe Links policy enables Safe Links for Office.
+
+Current fixtures verify:
+
+```text
+only policy enables it                       → passed
+one policy enables it, another missing value → passed
+no policy enables it                         → failed
+policy missing the setting                   → indeterminate (evidence unavailable)
+no policies                                  → indeterminate (evidence unavailable)
+```
+
+### CIS 2.1.8 — SPF records published
+
+Every domain needs one SPF record starting `v=spf1` followed by a space or
+the end of the record (RFC 7208).
+
+Current fixtures verify:
+
+```text
+every domain has SPF          → passed
+no TXT records for a domain   → failed
+record starts with v=spf10    → failed
+more than one SPF record      → failed
+lookup timed out              → indeterminate (evidence unavailable)
+```
+
+### CIS 2.1.9 — DKIM enabled
+
+Every DKIM config must be enabled with Status "Valid". Enabled false or any
+other Status fails, even on a config with no Domain.
+
+Current fixtures verify:
+
+```text
+DKIM enabled on every domain      → passed
+DKIM disabled on a domain         → failed
+DKIM enabled, Status CnameMissing → failed
+DKIM disabled, Domain missing     → failed
+no DKIM configs                   → indeterminate (evidence unavailable)
+```
+
+### CIS 2.1.10 — DMARC published
+
+Every domain needs one DMARC record whose first tag is `v=DMARC1`, with
+p=quarantine or p=reject, pct absent or 100, and non-empty rua= and ruf=.
+
+Current fixtures verify:
+
+```text
+every domain has an enforcing record → passed
+p=none                               → failed
+no ruf tag                           → failed
+more than one DMARC record           → failed
+lookup failed                        → indeterminate (evidence unavailable)
+```
+
+### CIS 2.1.12 — Connection filter IP allow list not used
+
+The default connection filter policy's IPAllowList must be empty or null.
+
+Current fixtures verify:
+
+```text
+empty allow list                 → passed
+null allow list                  → passed
+allow list has an IP range       → failed
+real entry beside a blank string → failed
+no default policy                → indeterminate (evidence unavailable)
+```
+
+### CIS 2.1.14 — Inbound anti-spam has no allowed domains
+
+No inbound anti-spam policy may list allowed sender domains. One policy
+that does fails the control, even beside a policy that can't be read.
+
+Current fixtures verify:
+
+```text
+every policy clean                          → passed
+custom policy allows a domain               → failed
+one policy allows a domain, another unread  → failed
+no policies                                 → indeterminate (evidence unavailable)
+```
+
+### CIS 2.4.4 — Zero-hour auto purge for Teams
+
+The policy reads the collector's zap_enabled flag.
+
+Current fixtures verify:
+
+```text
+ZAP enabled                              → passed
+ZAP enabled, no policy object            → passed
+ZAP disabled                             → failed
+zap_enabled missing, nested value true   → indeterminate (evidence unavailable)
+no policy returned                       → indeterminate (evidence unavailable)
+```
+
+### CIS 5.1.3.1 — Dynamic group for guest users
+
+A dynamic group's rule must select guests (userType -eq "Guest") without an
+-or or -not that widens or negates it.
+
+Current fixtures verify:
+
+```text
+guest rule present           → passed
+no guest rule                → failed
+guest clause -or Member      → failed
+guest clause negated by -not → failed
+no data                      → indeterminate (evidence unavailable)
+```
+
+### CIS 5.1.4.2 — Maximum devices per user limited
+
+The policy passes when the device quota is 20 or less.
+
+Current fixtures verify:
+
+```text
+quota 20         → passed
+quota 50         → failed
+quota not number → indeterminate (evidence unavailable)
+no data          → indeterminate (evidence unavailable)
+```
+
+### CIS 5.2.2.2 — MFA for all users
+
+An enabled Conditional Access policy must require MFA for all users and all
+apps, with no grant that lets users skip MFA and no exclusion other than
+Microsoft Rights Management Services. If every such policy excludes users,
+the result needs review.
+
+Current fixtures verify:
+
+```text
+MFA for all users, no exclusions        → passed
+only Rights Management excluded         → passed
+one policy excludes an app, another not → passed
+another app excluded                    → failed
+apps excluded by filter                 → failed
+Rights Management and another excluded  → failed
+MFA OR compliant device                 → failed
+break-glass account excluded            → indeterminate (needs review)
+no data                                 → indeterminate (evidence unavailable)
 ```
 
 ### CIS 5.2.3.1 — MFA fatigue protection
@@ -476,6 +664,51 @@ Current fixtures verify:
 ```text
 number matching enabled  → compliant
 number matching disabled → non-compliant
+```
+
+### CIS 5.2.3.2 — Custom banned passwords
+
+The check must be on and the custom list populated. No Password Rule
+Settings object fails.
+
+Current fixtures verify:
+
+```text
+check on, list populated   → passed
+check off                  → failed
+check on, list blank       → failed
+no settings object         → failed
+no data                    → indeterminate (evidence unavailable)
+```
+
+### CIS 5.2.3.3 — On-premises password protection
+
+The check must be on in Enforce mode. Audit mode or no Password Rule
+Settings object fails.
+
+Current fixtures verify:
+
+```text
+check on, Enforce          → passed
+check off                  → failed
+check on, Audit            → failed
+check missing, Audit       → failed
+no settings object         → failed
+no data                    → indeterminate (evidence unavailable)
+```
+
+### CIS 6.5.3 — Additional storage providers restricted in OWA
+
+Every OWA mailbox policy must set AdditionalStorageProvidersAvailable to false.
+
+Current fixtures verify:
+
+```text
+every policy restricts storage              → passed
+a policy allows storage                     → failed
+one allows storage, another missing setting → failed
+policy missing setting                      → indeterminate (evidence unavailable)
+no policies                                 → indeterminate (evidence unavailable)
 ```
 
 ### CIS 7.2.8 — External sharing restricted by security group
@@ -497,6 +730,36 @@ sharing enabled, groups set        → non-compliant
 allow list missing                 → non-compliant
 ```
 
+### CIS 7.2.9 — Guest access expires
+
+Guest access must expire within 30 days. A day count outside SharePoint's
+30–730 range can't be the real setting.
+
+Current fixtures verify:
+
+```text
+expires after 30 days     → passed
+expires after 60 days     → failed
+expiration not required   → failed
+731 days                  → indeterminate (evidence unavailable)
+no data                   → indeterminate (evidence unavailable)
+```
+
+### CIS 7.2.10 — Reauthentication with verification code
+
+Reauthentication must be required within 15 days. A day count outside
+SharePoint's 1–365 range can't be the real setting.
+
+Current fixtures verify:
+
+```text
+every 15 days             → passed
+every 30 days             → failed
+reauthentication off      → failed
+366 days                  → indeterminate (evidence unavailable)
+no data                   → indeterminate (evidence unavailable)
+```
+
 ### Essential Eight E8-MFA-2.1 — MFA enforcement
 
 The policy checks whether qualifying Conditional Access policies enforce MFA for
@@ -507,6 +770,21 @@ Current fixtures verify:
 ```text
 qualifying MFA policy present → compliant
 no MFA policies present       → non-compliant
+```
+
+### Essential Eight E8-POS-1.1 — OS patches within timeframe
+
+Every Windows Update for Business ring must have updates active within 14
+days (deferral + deadline + grace period), set a deadline and not be paused.
+
+Current fixtures verify:
+
+```text
+every ring within 14 days     → passed
+a ring takes 15 days          → failed
+a ring sets no deadline       → failed
+a ring has no pause flag      → indeterminate (evidence unavailable)
+no update profile             → indeterminate (evidence unavailable)
 ```
 
 ---

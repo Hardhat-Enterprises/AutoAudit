@@ -1,0 +1,21 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.3.1",
+  "scenario": "Guest clause joined by -or to a Member clause",
+  "input": {
+    "dynamic_groups": [
+      {
+        "id": "group-001",
+        "displayName": "Guests and members",
+        "groupTypes": ["DynamicMembership"],
+        "membershipRule": "(user.userType -eq \"Guest\") -or (user.userType -eq \"Member\")"
+      }
+    ],
+    "dynamic_groups_count": 1
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

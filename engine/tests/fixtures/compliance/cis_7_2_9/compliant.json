@@ -1,0 +1,14 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "7.2.9",
+  "scenario": "Guest access expires after 30 days",
+  "input": {
+    "external_user_expiration_required": true,
+    "external_user_expire_in_days": 30
+  },
+  "expected": {
+    "status": "passed"
+  }
+}
