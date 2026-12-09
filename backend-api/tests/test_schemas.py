@@ -105,6 +105,7 @@ def test_scan_schemas() -> None:
         scan_id=1,
         control_id="CIS-1.1.1",
         status="passed",
+        reason=None,
         message=None,
         evidence=None,
         created_at=now,
