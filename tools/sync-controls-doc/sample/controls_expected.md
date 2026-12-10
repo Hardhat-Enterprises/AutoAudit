@@ -43,7 +43,7 @@ CIS-automatable controls that are automated: 4 of 8 (50%)
 
 | Control ID | Level | Title | CIS Suggested Audit Type | Our Audit Type | Collector ID | Status | Notes |
 |------------|-------|-------|--------------------------|----------------|--------------|--------|-------|
-| 1.1.1 | L1 | Ensure sample setting A is enabled | Automated | Automated | `entra.sample.a` | Implemented | Need a collector |
+| 1.1.1 | L1 | Ensure sample setting A is enabled | Automated | Blocked | `entra.sample.a` | Blocked | Need a collector |
 | 1.1.2 | L1 | Ensure sample setting B is reviewed | Automated | Deferred | `entra.sample.b` | Implemented | |
 | 1.1.3 | L1 | Ensure sample setting C is enforced | Automated | Blocked | `exchange.sample.c` | Blocked | Needs certificate auth. |
 | 1.1.4 | L2 | Ensure sample setting D is configured | Automated | Blocked | | Pending | |
