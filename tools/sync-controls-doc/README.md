@@ -64,6 +64,17 @@ metadata changes.
 
 Exit codes: `0` ok, `1` `--check` found it out of date, `2` error (nothing is written).
 
+## Changed rows and the Policy Change Register
+
+When the script updates a control row, it prints a "Changed rows" list. Each line
+shows the control ID and its old and new status, for example `1.1.1: Not Started -> Blocked`.
+A row also appears when another column changed (such as the collector or audit type),
+so the old and new status can be the same.
+
+Copy these lines into the AutoAudit Policy Change Register (Excel), one row per
+control, with the PR number and the status. The script only prints the list. It does
+not edit the Excel file.
+
 ## New controls
 
 - A control in `metadata.json` with no row in `controls.md` is **not** added. The script prints
