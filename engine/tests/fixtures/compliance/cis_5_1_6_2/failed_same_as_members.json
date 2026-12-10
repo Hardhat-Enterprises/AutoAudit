@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.6.2",
+  "scenario": "Failed same as members",
+  "input": {
+    "guest_user_role_id": "a0b1b346-4d3e-4e8b-98f8-753987be4970"
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

@@ -19,34 +19,53 @@ package cis.microsoft_365_foundations.v6_0_0.control_5_1_4_1
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Unable to determine device join restrictions",
-  "details": {},
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
 }
 
-compliant if {
-  input.azure_ad_join_allowed_users != null
-  input.azure_ad_join_allowed_users != "all"
+allowed_users := object.get(input, "azure_ad_join_allowed_users", null)
+
+join_details := {
+	"allowed_users": allowed_users,
+	"allowed_groups": object.get(input, "azure_ad_join_allowed_groups", null),
+	"user_device_quota": object.get(input, "user_device_quota", null),
 }
 
-compliant_value := true if { compliant } else := false if { true }
+# Runs first. The allowed users setting must come back.
+evidence_complete if allowed_users != null
 
-msg := "Device join is restricted to selected users/groups" if { compliant } else := "Device join appears to be allowed broadly (allowedUsers=all or missing)" if { true }
-
-result := output if {
-  users := input.azure_ad_join_allowed_users
-  groups := input.azure_ad_join_allowed_groups
-
-  # Compliant when join is not broadly allowed to everyone.
-  # We treat "all" / empty / null as non-compliant.
-  output := {
-    "compliant": compliant_value,
-    "message": msg,
-    "details": {
-      "allowed_users": users,
-      "allowed_groups": groups,
-      "user_device_quota": input.user_device_quota,
-    },
-  }
+# Device join open to everyone is the known failure.
+allowed_to_all if {
+	is_string(allowed_users)
+	lower(allowed_users) == "all"
 }
 
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": "Unable to determine device join restrictions",
+	"details": join_details,
+} if {
+	not evidence_complete
+}
+
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": "Device join is allowed for all users (allowedUsers=all)",
+	"details": join_details,
+} if {
+	allowed_to_all
+}
+
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": "Device join is restricted to selected users/groups",
+	"details": join_details,
+} if {
+	evidence_complete
+	not allowed_to_all
+}

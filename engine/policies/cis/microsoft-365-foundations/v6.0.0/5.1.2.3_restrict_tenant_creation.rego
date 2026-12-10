@@ -19,24 +19,42 @@ package cis.microsoft_365_foundations.v6_0_0.control_5_1_2_3
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Unable to determine allowedToCreateTenants",
-  "details": {},
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
 }
 
-compliant_value := true if { input.allowed_to_create_tenants == false } else := false if { true }
+value := object.get(input, "allowed_to_create_tenants", null)
 
-msg := "Non-admin users cannot create tenants (allowedToCreateTenants=false)" if { input.allowed_to_create_tenants == false } else := "Non-admin users can create tenants (allowedToCreateTenants=true)" if { input.allowed_to_create_tenants == true } else := "Unable to determine allowedToCreateTenants" if { true }
+# Runs first. The setting must come back as a real true/false value.
+evidence_complete if is_boolean(value)
 
-result := out if {
-  value := input.allowed_to_create_tenants
+details := {"allowed_to_create_tenants": value}
 
-  out := {
-    "compliant": compliant_value,
-    "message": msg,
-    "details": {
-      "allowed_to_create_tenants": value,
-    },
-  }
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": "Unable to determine allowedToCreateTenants",
+	"details": {"allowed_to_create_tenants": value},
+} if {
+	not evidence_complete
 }
 
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": "Non-admin users cannot create tenants (allowedToCreateTenants=false)",
+	"details": details,
+} if {
+	value == false
+}
+
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": "Non-admin users can create tenants (allowedToCreateTenants=true)",
+	"details": details,
+} if {
+	value == true
+}

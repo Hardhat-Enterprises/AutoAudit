@@ -1,0 +1,18 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.5.2",
+  "scenario": "Passed with reviewers",
+  "input": {
+    "is_enabled": true,
+    "reviewers": [
+      {
+        "query": "/users/1"
+      }
+    ]
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

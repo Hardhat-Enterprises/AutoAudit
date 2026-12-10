@@ -769,6 +769,30 @@ one setting off, the other missing       → failed
 either setting null or missing           → indeterminate (evidence_unavailable)
 ```
 
+### CIS 5.1.2.2 — Third-party integrated apps not allowed
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+allowedToCreateApps false           → passed
+allowedToCreateApps true            → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.2.3 — Non-admin users cannot create tenants
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+allowedToCreateTenants false        → passed
+allowedToCreateTenants true         → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
 ### CIS 5.1.3.1 — Dynamic group for guest users
 
 A dynamic group's rule must select guests (userType -eq "Guest") without an
@@ -784,6 +808,30 @@ guest clause negated by -not → failed
 no data                      → indeterminate (evidence unavailable)
 ```
 
+### CIS 5.1.3.2 — Users cannot create security groups
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+allowedToCreateSecurityGroups false → passed
+allowedToCreateSecurityGroups true  → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.4.1 — Device join restricted
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+allowed users set to selected users → passed
+allowed users set to all            → failed
+allowed users null or missing       → indeterminate (evidence_unavailable)
+```
+
 ### CIS 5.1.4.2 — Maximum devices per user limited
 
 The policy passes when the device quota is 20 or less.
@@ -795,6 +843,102 @@ quota 20         → passed
 quota 50         → failed
 quota not number → indeterminate (evidence unavailable)
 no data          → indeterminate (evidence unavailable)
+```
+
+### CIS 5.1.4.3 — Global Administrators not added as local admins
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+enableGlobalAdmins false            → passed
+enableGlobalAdmins true             → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.4.4 — Local admin assignment limited during Entra join
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+enumerated or no membership        → passed
+all users membership               → failed
+type null, missing or unrecognised → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.4.5 — LAPS enabled
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+LAPS enabled                        → passed
+LAPS disabled                       → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.4.6 — Users cannot recover BitLocker keys
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+key recovery not allowed            → passed
+key recovery allowed                → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.5.1 — User consent to apps disabled
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+no permission grant policies assigned → passed
+one or more policies assigned         → failed
+policy list null or missing           → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.5.2 — Admin consent workflow enabled
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+workflow enabled                    → passed
+workflow disabled                   → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.6.2 — Guest user access restricted
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+limited or most restrictive role → passed
+same as members or other role    → failed
+role id null or missing          → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.6.3 — Guest invitations limited
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+adminsAndGuestInviters         → passed
+any other value                → failed
+setting null, missing or empty → indeterminate (evidence_unavailable)
 ```
 
 ### CIS 5.2.2.2 — MFA for all users

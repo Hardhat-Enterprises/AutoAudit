@@ -19,53 +19,59 @@ package cis.microsoft_365_foundations.v6_0_0.control_5_1_5_1
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Unable to determine user consent settings (permissionGrantPoliciesAssigned)",
-  "details": {},
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
 }
 
-compliant if {
-  perms := input.default_user_role_permissions
-  assigned := perms.permissionGrantPoliciesAssigned
-  assigned == []
+perms := object.get(input, "default_user_role_permissions", null)
+
+assigned := object.get(perms, "permissionGrantPoliciesAssigned", null) if is_object(perms)
+
+default assigned := null
+
+consent_details := {
+	"permission_grant_policies_assigned": assigned,
+	"permission_grant_policies_assigned_count": assigned_count,
 }
 
-compliant_value := true if { compliant } else := false if { true }
+assigned_count := count(assigned) if is_array(assigned)
 
-assigned_count := count(assigned) if {
-  perms := input.default_user_role_permissions
-  assigned := perms.permissionGrantPoliciesAssigned
-  assigned != null
-} else := null if { true }
+default assigned_count := null
 
-msg := "User consent to apps is disabled (permissionGrantPoliciesAssigned is empty)" if {
-  compliant
-} else := sprintf(
-  "User consent to apps is enabled/restricted (permissionGrantPoliciesAssigned has %d entries)",
-  [assigned_count],
-) if {
-  perms := input.default_user_role_permissions
-  assigned := perms.permissionGrantPoliciesAssigned
-  assigned != null
-  not compliant
-} else := "Unable to determine user consent settings (permissionGrantPoliciesAssigned missing)" if { true }
-
-# According to Graph, user consent is controlled by authorizationPolicy.defaultUserRolePermissions.permissionGrantPoliciesAssigned.
+# Runs first. The assigned policy list must come back as a list.
 # CIS intent: user consent should be disabled (empty list).
-result := out if {
-  perms := input.default_user_role_permissions
-  assigned := perms.permissionGrantPoliciesAssigned
+evidence_complete if is_array(assigned)
 
-  is_empty := assigned == []  # strict: disabled
-  ok := is_empty
-
-  out := {
-    "compliant": compliant_value,
-    "message": msg,
-    "details": {
-      "permission_grant_policies_assigned": assigned,
-      "permission_grant_policies_assigned_count": assigned_count,
-    },
-  }
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": "Unable to determine user consent settings (permissionGrantPoliciesAssigned missing)",
+	"details": consent_details,
+} if {
+	not evidence_complete
 }
 
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": "User consent to apps is disabled (permissionGrantPoliciesAssigned is empty)",
+	"details": consent_details,
+} if {
+	evidence_complete
+	count(assigned) == 0
+}
+
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": sprintf(
+		"User consent to apps is enabled/restricted (permissionGrantPoliciesAssigned has %d entries)",
+		[count(assigned)],
+	),
+	"details": consent_details,
+} if {
+	evidence_complete
+	count(assigned) > 0
+}

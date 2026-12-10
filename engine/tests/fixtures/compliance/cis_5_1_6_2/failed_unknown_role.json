@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.6.2",
+  "scenario": "Failed unknown role",
+  "input": {
+    "guest_user_role_id": "00000000-0000-0000-0000-000000000000"
+  },
+  "expected": {
+    "status": "failed"
+  }
+}
