@@ -489,6 +489,20 @@ group expansion failed            → indeterminate (evidence unavailable)
 The v3.1.0 policy keeps its `compliant` result: a group expansion error is
 non-compliant, and `error: null` is ignored.
 
+### CIS 1.2.2 — Shared mailbox sign-in blocked
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+all shared mailboxes blocked         → passed
+no shared mailboxes (empty list)     → passed
+a mailbox allows sign-in             → failed
+sign-in allowed plus unknown mailbox → failed
+mailbox list null or missing         → indeterminate (evidence_unavailable)
+```
+
 ### CIS 1.3.1 — Passwords set to never expire
 
 Migrated to the new statuses (TEAM-018). Only managed domains are checked.
@@ -519,6 +533,20 @@ timeout 240 minutes                      → failed
 no timeout policy exists                 → failed
 policy exists but value can't be read    → indeterminate (evidence_unavailable)
 no timeout evidence                      → indeterminate (evidence_unavailable)
+```
+
+### CIS 1.3.3 — External calendar sharing restricted
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+no external policy, default disabled → passed
+external sharing policy enabled      → failed
+Default Sharing Policy enabled       → failed
+enabled policy plus unknown default  → failed
+policy list missing or default null  → indeterminate (evidence_unavailable)
 ```
 
 ### CIS 1.3.4 — User owned apps and services restricted
@@ -629,6 +657,19 @@ notifications off or no address    → failed
 known failure plus unknown policy  → failed
 no policies or setting missing     → indeterminate (evidence_unavailable)
 collector error                    → indeterminate (evidence_unavailable)
+```
+
+### CIS 2.1.5 — Safe Attachments for SharePoint, OneDrive and Teams
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+all three settings correct         → passed
+a setting has the wrong value      → failed
+wrong setting plus missing setting → failed
+policy null, missing or empty      → indeterminate (evidence_unavailable)
 ```
 
 ### CIS 2.1.6 — Outbound spam notifies administrators

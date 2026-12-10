@@ -6,6 +6,7 @@
   "scenario": "No sharing policy evidence at all - missing evidence must not pass",
   "input": {},
   "expected": {
-    "compliant": false
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
   }
 }

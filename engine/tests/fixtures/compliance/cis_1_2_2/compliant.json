@@ -15,6 +15,6 @@
     ]
   },
   "expected": {
-    "compliant": true
+    "status": "passed"
   }
 }

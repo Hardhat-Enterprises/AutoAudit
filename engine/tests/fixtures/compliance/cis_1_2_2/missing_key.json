@@ -6,6 +6,7 @@
   "scenario": "shared_mailboxes key is absent - missing evidence must not pass",
   "input": {},
   "expected": {
-    "compliant": false
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
   }
 }

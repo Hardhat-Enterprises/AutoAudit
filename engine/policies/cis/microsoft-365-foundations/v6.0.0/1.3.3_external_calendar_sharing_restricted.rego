@@ -20,10 +20,21 @@
 package cis.microsoft_365_foundations.v6_0_0.control_1_3_3
 
 default result := {
-	"compliant": false,
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
+}
+
+# Runs first. The list of sharing policies must be present to assess anything.
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
 	"message": "Unable to determine external calendar sharing configuration: sharing policy evidence is missing",
 	"affected_resources": [],
 	"details": {},
+} if {
+	not policies_present
 }
 
 # The list of policies that define external sharing domains must be present.
@@ -81,7 +92,8 @@ default_policy_enabled_flag if default_policy_enabled
 # sharing policy fails the control even if the Default Sharing Policy could
 # not be read.
 result := {
-	"compliant": false,
+	"status": "failed",
+	"reason": null,
 	"message": sprintf("%d sharing policy(ies) allow external calendar sharing", [count(enabled_external_policies)]),
 	"affected_resources": violations,
 	"details": details,
@@ -91,7 +103,8 @@ result := {
 }
 
 result := {
-	"compliant": false,
+	"status": "failed",
+	"reason": null,
 	"message": "The Default Sharing Policy is enabled; the CIS benchmark requires it to be disabled",
 	"affected_resources": violations,
 	"details": details,
@@ -103,7 +116,8 @@ result := {
 
 # No known failure, but the Default Sharing Policy could not be checked.
 result := {
-	"compliant": false,
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
 	"message": "Unable to determine the Default Sharing Policy configuration",
 	"affected_resources": [],
 	"details": details,
@@ -114,7 +128,8 @@ result := {
 }
 
 result := {
-	"compliant": true,
+	"status": "passed",
+	"reason": null,
 	"message": "No sharing policies allow external calendar sharing and the Default Sharing Policy is disabled",
 	"affected_resources": [],
 	"details": details,
