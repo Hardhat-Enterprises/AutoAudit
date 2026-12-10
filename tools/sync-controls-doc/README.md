@@ -34,6 +34,7 @@ message for each thing a person has to do by hand (see "New controls").
 | CIS Automated and CIS Manual | `benchmark_audit_type` |
 | The five "Our Implementation Status" counts | the table below |
 | `*Last Updated: YYYY-MM-DD*` | today, but only when something else changed |
+| The progress table between the <!-- progress:start --> and <!-- progress:end --> markers | counts per section and the share of CIS-automatable controls that are automated |
 
 | Metadata status | Our Audit Type | Status |
 |---|---|---|
@@ -62,6 +63,16 @@ metadata changes.
 | `--date YYYY-MM-DD` | The Last Updated value (default: today). Useful for tests. |
 
 Exit codes: `0` ok, `1` `--check` found it out of date, `2` error (nothing is written).
+
+## Changed rows and the Policy Change Register
+
+When the script updates a control row, it prints a "Changed rows" list, for example
+`1.1.1: Not Started -> Blocked`. A row also appears when another column changed
+(such as the collector or audit type), so the old and new status can be the same.
+
+Use the list to review what changed. If a change shows that a Rego policy or collector
+needs fixing, add a row to the Policy Change Register. The script only prints the list;
+it does not edit the register.
 
 ## New controls
 

@@ -182,6 +182,23 @@ def print_manual_work(controls, ids_in_doc):
         print(f"CHECK: {control_id} is in controls.md but not in metadata.json "
               "(removed or renumbered?). Its row was left alone.")
 
+def print_changed_rows(before, after):
+    #List each control row the script changed (old -> new status).
+    def cells(line):
+        return [c.strip() for c in line.strip().strip("|").split("|")]
+
+    changes = []
+    for old, new in zip(before, after):
+        if old == new or not new.startswith("|"):
+            continue
+        old_cells, new_cells = cells(old), cells(new)
+        if len(new_cells) == 8 and new_cells[0].replace(".", "").isdigit():
+            old_status = old_cells[6] if len(old_cells) > 6 else "?"
+            changes.append((new_cells[0], old_status, new_cells[6]))
+    if changes:
+        print("Changed rows (for the Policy Change Register):")
+        for control_id, old_status, new_status in changes:
+            print(f"  {control_id}: {old_status} -> {new_status}")
 
 def main():
     parser = argparse.ArgumentParser(description="Update controls.md from metadata.json.")
@@ -203,10 +220,12 @@ def main():
     line_ending = "\r\n" if "\r\n" in text else "\n"
     lines = text.split(line_ending)
 
+    before = list(lines)
     rows_changed, ids_in_doc = update_rows(lines, controls)
     summary_changed = update_summary(lines, controls)
     progress_changed, markers_found = update_progress(lines, controls)
     out_of_date = rows_changed or summary_changed or progress_changed
+    print_changed_rows(before, lines)
 
     if args.check:
         print("controls.md is out of date. Run this script without --check to update it."
