@@ -22,97 +22,67 @@ package cis.microsoft_365_foundations.v6_0_0.control_2_1_6
 
 import rego.v1
 
-default assessed_result := {"compliant": null, "message": "Evaluation failed"}
+default result := {
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
+}
+
+default_policy := object.get(input, "default_policy", {})
 
 bcc_suspicious_outbound_mail := object.get(
 	input,
 	"bcc_suspicious_outbound_mail",
-	object.get(object.get(input, "default_policy", {}), "BccSuspiciousOutboundMail", null),
+	object.get(default_policy, "BccSuspiciousOutboundMail", null),
 )
 
 notify_outbound_spam := object.get(
 	input,
 	"notify_outbound_spam",
-	object.get(object.get(input, "default_policy", {}), "NotifyOutboundSpam", null),
+	object.get(default_policy, "NotifyOutboundSpam", null),
 )
 
-bcc_additional_recipients := object.get(
-	object.get(input, "default_policy", {}),
-	"BccSuspiciousOutboundAdditionalRecipients",
-	null,
-)
+bcc_additional_recipients := object.get(default_policy, "BccSuspiciousOutboundAdditionalRecipients", null)
 
-notify_outbound_spam_recipients := object.get(
-	object.get(input, "default_policy", {}),
-	"NotifyOutboundSpamRecipients",
-	null,
-)
+notify_outbound_spam_recipients := object.get(default_policy, "NotifyOutboundSpamRecipients", null)
 
-bcc_recipients_count := count(bcc_additional_recipients) if {
-	bcc_additional_recipients != null
-} else := 0
+valid_recipients(list) if {
+	is_array(list)
+	every value in list { is_string(value) }
+}
 
-notify_recipients_count := count(notify_outbound_spam_recipients) if {
-	notify_outbound_spam_recipients != null
-} else := 0
+has_recipients(list) if {
+	valid_recipients(list)
+	count(list) > 0
+	every value in list { trim_space(value) != "" }
+}
 
-outbound_spam_monitoring_enabled if monitoring_enabled
+# Settings that are known to be wrong. Any one fails the control.
+failures contains "BccSuspiciousOutboundMail is off" if bcc_suspicious_outbound_mail == false
 
-else := false
+failures contains "NotifyOutboundSpam is off" if notify_outbound_spam == false
 
-monitoring_enabled if {
-	every address in bcc_additional_recipients { trim_space(address) != "" }
-	every address in notify_outbound_spam_recipients { trim_space(address) != "" }
+failures contains "No Bcc recipients are set" if {
 	bcc_suspicious_outbound_mail == true
+	valid_recipients(bcc_additional_recipients)
+	not has_recipients(bcc_additional_recipients)
+}
+
+failures contains "No notification recipients are set" if {
 	notify_outbound_spam == true
-	bcc_recipients_count > 0
-	notify_recipients_count > 0
+	valid_recipients(notify_outbound_spam_recipients)
+	not has_recipients(notify_outbound_spam_recipients)
 }
 
-assessed_result := output if {
-	compliant := outbound_spam_monitoring_enabled == true
-
-	output := {
-		"compliant": compliant,
-		"message": generate_message(outbound_spam_monitoring_enabled),
-		"affected_resources": generate_affected_resources(outbound_spam_monitoring_enabled),
-		"details": {
-			"bcc_suspicious_outbound_mail": bcc_suspicious_outbound_mail,
-			"bcc_additional_recipients": bcc_additional_recipients,
-			"notify_outbound_spam": notify_outbound_spam,
-			"notify_outbound_spam_recipients": notify_outbound_spam_recipients,
-		},
-	}
-}
-
-generate_message(true) := "Outbound spam Bcc and notification settings are enabled and recipients are configured"
-generate_message(false) := "Outbound spam Bcc or notification settings are disabled or missing recipients"
-generate_message(null) := "Unable to determine outbound spam Bcc or notification configuration"
-
-generate_affected_resources(true) := []
-generate_affected_resources(false) := ["HostedOutboundSpamFilterPolicy"]
-generate_affected_resources(null) := ["HostedOutboundSpamFilterPolicy status unknown"]
-
-# Typed, complete collector evidence is required before an assessed result is emitted.
-# Kept in this module so captured-source evaluation remains self-contained.
-default result := {
-	"compliant": null,
-	"message": "Unable to evaluate: required evidence is missing, malformed, or incomplete",
-	"affected_resources": [],
-	"details": {"evaluation_status": "indeterminate"},
-}
-
-result := assessed_result if evidence_complete
-
+# Runs first. All four settings must come back with the right types, with no collector error.
 evidence_complete if {
 	is_object(input)
 	not evidence_error
 	is_boolean(bcc_suspicious_outbound_mail)
 	is_boolean(notify_outbound_spam)
-	is_array(bcc_additional_recipients)
-	every value in bcc_additional_recipients { is_string(value) }
-	is_array(notify_outbound_spam_recipients)
-	every value in notify_outbound_spam_recipients { is_string(value) }
+	valid_recipients(bcc_additional_recipients)
+	valid_recipients(notify_outbound_spam_recipients)
 }
 
 # A nested collector error invalidates a partial response as well as a top-level error.
@@ -122,4 +92,52 @@ evidence_error if {
 	count(path) > 0
 	path[count(path) - 1] in {"collector_error", "error"}
 	value != null
+}
+
+spam_details := {
+	"bcc_suspicious_outbound_mail": bcc_suspicious_outbound_mail,
+	"bcc_additional_recipients": bcc_additional_recipients,
+	"notify_outbound_spam": notify_outbound_spam,
+	"notify_outbound_spam_recipients": notify_outbound_spam_recipients,
+	"failures": sort(failures),
+}
+
+# A known failure wins, even if another setting is missing. A collector error
+# means the response can't be trusted, so that stays indeterminate.
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": "Outbound spam Bcc or notification settings are disabled or missing recipients",
+	"affected_resources": ["HostedOutboundSpamFilterPolicy"],
+	"details": spam_details,
+} if {
+	not evidence_error
+	count(failures) > 0
+}
+
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": "Unable to determine outbound spam Bcc or notification configuration",
+	"affected_resources": [],
+	"details": spam_details,
+} if {
+	not evidence_complete
+	not known_failure
+}
+
+known_failure if {
+	not evidence_error
+	count(failures) > 0
+}
+
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": "Outbound spam Bcc and notification settings are enabled and recipients are configured",
+	"affected_resources": [],
+	"details": spam_details,
+} if {
+	evidence_complete
+	count(failures) == 0
 }

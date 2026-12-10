@@ -604,6 +604,47 @@ policy missing the setting                   → indeterminate (evidence unavail
 no policies                                  → indeterminate (evidence unavailable)
 ```
 
+### CIS 2.1.2 — Common attachment types filter enabled
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+file filter on                     → passed
+file filter off                    → failed
+setting null or missing            → indeterminate (evidence_unavailable)
+collector error                    → indeterminate (evidence_unavailable)
+```
+
+### CIS 2.1.3 — Internal malware sender notifications
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+notifications on with an address   → passed
+notifications off or no address    → failed
+known failure plus unknown policy  → failed
+no policies or setting missing     → indeterminate (evidence_unavailable)
+collector error                    → indeterminate (evidence_unavailable)
+```
+
+### CIS 2.1.6 — Outbound spam notifies administrators
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+Bcc and notify on with recipients  → passed
+either setting off or no recipient → failed
+known failure plus missing setting → failed
+settings or recipients missing     → indeterminate (evidence_unavailable)
+collector error                    → indeterminate (evidence_unavailable)
+```
+
 ### CIS 2.1.8 — SPF records published
 
 Every domain needs one SPF record starting `v=spf1` followed by a space or
@@ -663,6 +704,18 @@ real entry beside a blank string → failed
 no default policy                → indeterminate (evidence unavailable)
 ```
 
+### CIS 2.1.13 — Connection filter safe list off
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+EnableSafeList false     → passed
+EnableSafeList true      → failed
+setting null or missing  → indeterminate (evidence_unavailable)
+```
+
 ### CIS 2.1.14 — Inbound anti-spam has no allowed domains
 
 No inbound anti-spam policy may list allowed sender domains. One policy
@@ -689,6 +742,31 @@ ZAP enabled, no policy object            → passed
 ZAP disabled                             → failed
 zap_enabled missing, nested value true   → indeterminate (evidence unavailable)
 no policy returned                       → indeterminate (evidence unavailable)
+```
+
+### CIS 3.1.1 — Audit log search enabled
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+audit log ingestion enabled  → passed
+audit log ingestion disabled → failed
+setting null or missing      → indeterminate (evidence_unavailable)
+```
+
+### CIS 4.1 — Devices without a compliance policy marked not compliant
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+secureByDefault and scheduled actions on → passed
+either setting off                       → failed
+one setting off, the other missing       → failed
+either setting null or missing           → indeterminate (evidence_unavailable)
 ```
 
 ### CIS 5.1.3.1 — Dynamic group for guest users
