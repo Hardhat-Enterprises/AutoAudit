@@ -19,6 +19,18 @@ repos:
         args: [--fix]
       - id: ruff-format
 
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier (JSON, JSONC, JSON5)
+        entry: prettier
+        language: node
+        additional_dependencies: ['prettier@3.3.3']
+        args: [--write]
+        files: '\.(json|jsonc|json5)$'
+        # This generated security baseline is also excluded by Super-Linter CI.
+        exclude: '(^|/)\.gitleaks-baseline\.json$'
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
