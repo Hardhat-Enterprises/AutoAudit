@@ -66,14 +66,13 @@ Exit codes: `0` ok, `1` `--check` found it out of date, `2` error (nothing is wr
 
 ## Changed rows and the Policy Change Register
 
-When the script updates a control row, it prints a "Changed rows" list. Each line
-shows the control ID and its old and new status, for example `1.1.1: Not Started -> Blocked`.
-A row also appears when another column changed (such as the collector or audit type),
-so the old and new status can be the same.
+When the script updates a control row, it prints a "Changed rows" list, for example
+`1.1.1: Not Started -> Blocked`. A row also appears when another column changed
+(such as the collector or audit type), so the old and new status can be the same.
 
-Copy these lines into the AutoAudit Policy Change Register (Excel), one row per
-control, with the PR number and the status. The script only prints the list. It does
-not edit the Excel file.
+Use the list to review what changed. If a change shows that a Rego policy or collector
+needs fixing, add a row to the Policy Change Register. The script only prints the list;
+it does not edit the register.
 
 ## New controls
 
