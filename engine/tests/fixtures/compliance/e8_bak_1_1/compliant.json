@@ -1,0 +1,88 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-BAK-1.1",
+  "scenario": "Active protection and a recent restore point for Exchange, SharePoint and OneDrive, a completed restore session, and 3 backup admins (restore session dated far in the future so the 12 month window never expires)",
+  "input": {
+    "protection_policies": [
+      {
+        "id": "policy-0",
+        "service": "exchangeProtectionPolicy",
+        "status": "active"
+      },
+      {
+        "id": "policy-1",
+        "service": "sharePointProtectionPolicy",
+        "status": "active"
+      },
+      {
+        "id": "policy-2",
+        "service": "oneDriveForBusinessProtectionPolicy",
+        "status": "active"
+      }
+    ],
+    "recent_restore_points": [
+      {
+        "id": "rp-0",
+        "protectionDateTime": "2026-12-10T08:00:00Z",
+        "expirationDateTime": "2027-12-10T08:00:00Z",
+        "protectionUnitType": "mailboxProtectionUnit"
+      },
+      {
+        "id": "rp-1",
+        "protectionDateTime": "2026-12-10T08:00:00Z",
+        "expirationDateTime": "2027-12-10T08:00:00Z",
+        "protectionUnitType": "siteProtectionUnit"
+      },
+      {
+        "id": "rp-2",
+        "protectionDateTime": "2026-12-10T08:00:00Z",
+        "expirationDateTime": "2027-12-10T08:00:00Z",
+        "protectionUnitType": "driveProtectionUnit"
+      }
+    ],
+    "restore_sessions": [
+      {
+        "id": "session-1",
+        "status": "completed",
+        "createdDateTime": "2099-01-01T00:00:00Z"
+      }
+    ],
+    "backup_admin_roles": [
+      {
+        "role_name": "Microsoft 365 Backup Administrator",
+        "member_count": 2,
+        "members": [
+          {
+            "id": "user-1",
+            "displayName": "Backup Admin One",
+            "userPrincipalName": "backup.admin1@contoso.com"
+          },
+          {
+            "id": "user-2",
+            "displayName": "Backup Admin Two",
+            "userPrincipalName": "backup.admin2@contoso.com"
+          }
+        ]
+      },
+      {
+        "role_name": "SharePoint Backup Administrator",
+        "member_count": 1,
+        "members": [
+          {
+            "id": "user-3",
+            "displayName": "Backup Admin Three",
+            "userPrincipalName": "backup.admin3@contoso.com"
+          }
+        ]
+      }
+    ],
+    "roles_not_found": ["Exchange Backup Administrator"],
+    "detected_vendors": []
+  },
+  "expected": {
+    "status": "passed",
+    "reason": null
+  }
+}

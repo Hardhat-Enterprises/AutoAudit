@@ -1,0 +1,23 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-AC-1.1",
+  "scenario": "Assignment scope of the found policy is unknown",
+  "input": {
+    "policies_found": 1,
+    "weakest_policy_name": "Application Control - Workstations",
+    "graph_source_type": "modern_configuration_policy",
+    "graph_policy_id": "33333333-3333-3333-3333-333333333333",
+    "configured_enforcement_state": "enforced",
+    "trust_reputation": false,
+    "trust_managed_installer": true,
+    "assignment_scope": "unknown",
+    "has_exclusions": false,
+    "effective_device_state_verified": false
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

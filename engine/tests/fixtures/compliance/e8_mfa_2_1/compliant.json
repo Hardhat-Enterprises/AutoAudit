@@ -28,6 +28,7 @@
     "all_mfa_policy_names": ["Require MFA for all users"]
   },
   "expected": {
-    "compliant": true
+    "status": "passed",
+    "reason": null
   }
 }
