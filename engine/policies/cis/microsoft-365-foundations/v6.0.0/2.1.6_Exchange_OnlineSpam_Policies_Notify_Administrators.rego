@@ -29,7 +29,12 @@ default result := {
 	"details": {},
 }
 
-default_policy := object.get(input, "default_policy", {})
+# The collector sends "default_policy": null when the cmdlet returns nothing.
+# object.get() errors on null, so only read it when it's an object.
+default_policy := p if {
+	p := object.get(input, "default_policy", null)
+	is_object(p)
+} else := {}
 
 bcc_suspicious_outbound_mail := object.get(
 	input,

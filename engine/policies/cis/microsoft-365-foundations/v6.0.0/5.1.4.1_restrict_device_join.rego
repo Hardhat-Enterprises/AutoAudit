@@ -25,22 +25,24 @@ default result := {
 	"details": {},
 }
 
-allowed_users := object.get(input, "azure_ad_join_allowed_users", null)
+membership_type := object.get(input, "azure_ad_join_allowed_to_join_type", null)
+
+known_membership_types := {
+	"#microsoft.graph.enumeratedDeviceRegistrationMembership",
+	"#microsoft.graph.noDeviceRegistrationMembership",
+	"#microsoft.graph.allDeviceRegistrationMembership",
+}
 
 join_details := {
-	"allowed_users": allowed_users,
+	"allowed_to_join_type": membership_type,
+	"allowed_users": object.get(input, "azure_ad_join_allowed_users", null),
 	"allowed_groups": object.get(input, "azure_ad_join_allowed_groups", null),
 	"user_device_quota": object.get(input, "user_device_quota", null),
 }
 
-# Runs first. The allowed users setting must come back.
-evidence_complete if allowed_users != null
-
-# Device join open to everyone is the known failure.
-allowed_to_all if {
-	is_string(allowed_users)
-	lower(allowed_users) == "all"
-}
+# Runs first. The allowedToJoin membership type must be one we recognise,
+# the same way 5.1.4.4 handles registeringUsers.
+evidence_complete if membership_type in known_membership_types
 
 result := {
 	"status": "indeterminate",
@@ -54,18 +56,18 @@ result := {
 result := {
 	"status": "failed",
 	"reason": null,
-	"message": "Device join is allowed for all users (allowedUsers=all)",
+	"message": "Device join is allowed for all users (allowedToJoin=allDeviceRegistrationMembership)",
 	"details": join_details,
 } if {
-	allowed_to_all
+	membership_type == "#microsoft.graph.allDeviceRegistrationMembership"
 }
 
 result := {
 	"status": "passed",
 	"reason": null,
-	"message": "Device join is restricted to selected users/groups",
+	"message": "Device join is restricted to selected users/groups or no one",
 	"details": join_details,
 } if {
 	evidence_complete
-	not allowed_to_all
+	membership_type != "#microsoft.graph.allDeviceRegistrationMembership"
 }

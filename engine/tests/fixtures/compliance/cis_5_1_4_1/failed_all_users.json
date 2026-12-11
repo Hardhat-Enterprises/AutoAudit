@@ -5,7 +5,7 @@
   "control_id": "5.1.4.1",
   "scenario": "Failed all users",
   "input": {
-    "azure_ad_join_allowed_users": "all"
+    "azure_ad_join_allowed_to_join_type": "#microsoft.graph.allDeviceRegistrationMembership"
   },
   "expected": {
     "status": "failed"

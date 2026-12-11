@@ -33,10 +33,17 @@ default result := {
     "details": {},
 }
 
+# The collector sends "default_policy": null when the cmdlet returns nothing.
+# object.get() errors on null, so only read it when it's an object.
+default_policy := p if {
+    p := object.get(input, "default_policy", null)
+    is_object(p)
+} else := {}
+
 enable_safe_list := object.get(
     input,
     "enable_safe_list",
-    object.get(object.get(input, "default_policy", {}), "EnableSafeList", null),
+    object.get(default_policy, "EnableSafeList", null),
 )
 
 # Runs first. The setting must come back as a real true/false value.

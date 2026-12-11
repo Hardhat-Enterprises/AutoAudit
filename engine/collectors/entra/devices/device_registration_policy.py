@@ -38,7 +38,9 @@ class DeviceRegistrationPolicyDataCollector(BaseDataCollector):
         azure_ad_join = policy.get("azureADJoin", {})
         azure_ad_registration = policy.get("azureADRegistration", {})
         local_admin_password = policy.get("localAdminPassword", {})
-        local_admins = azure_ad_join.get("localAdmins",{})
+        # Who may Entra join devices. Graph returns this as a membership object
+        # (allowedToJoin), not as allowedUsers/allowedGroups fields.
+        allowed_to_join = azure_ad_join.get("allowedToJoin") or {}
 
         # Extract local administrator assignment settings
         local_admins = azure_ad_join.get("localAdmins", {})
@@ -50,8 +52,9 @@ class DeviceRegistrationPolicyDataCollector(BaseDataCollector):
             "local_admin_settings":local_admins,
             "global_admins_as_local_admin": local_admins.get("enableGlobalAdmins"),
             "azure_ad_join_allowed": azure_ad_join.get("isAdminConfigurable"),
-            "azure_ad_join_allowed_users": azure_ad_join.get("allowedUsers"),
-            "azure_ad_join_allowed_groups": azure_ad_join.get("allowedGroups"),
+            "azure_ad_join_allowed_to_join_type": allowed_to_join.get("@odata.type"),
+            "azure_ad_join_allowed_users": allowed_to_join.get("users"),
+            "azure_ad_join_allowed_groups": allowed_to_join.get("groups"),
             "azure_ad_registration_settings": azure_ad_registration,
             "azure_ad_registration_allowed": azure_ad_registration.get("isAdminConfigurable"),
             "local_admin_password_settings": local_admin_password,

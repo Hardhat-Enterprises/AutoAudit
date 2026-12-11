@@ -507,6 +507,8 @@ mailbox list null or missing         → indeterminate (evidence_unavailable)
 
 Migrated to the new statuses (TEAM-018). Only managed domains are checked.
 
+A managed domain with no `password_validity_days` value returns indeterminate, where it used to fail. This is on purpose: Microsoft's docs disagree on what an unset value means. Graph says it defaults to 90 days, but the Microsoft 365 admin docs say passwords never expire by default. Because we can't tell a pass from a fail, the policy doesn't guess.
+
 Current fixtures verify:
 
 ```text
@@ -642,6 +644,8 @@ Current fixtures verify:
 file filter on                     → passed
 file filter off                    → failed
 setting null or missing            → indeterminate (evidence_unavailable)
+default_policy null                → indeterminate (evidence_unavailable)
+default_policy null, top-level off → failed
 collector error                    → indeterminate (evidence_unavailable)
 ```
 
@@ -683,6 +687,8 @@ Bcc and notify on with recipients  → passed
 either setting off or no recipient → failed
 known failure plus missing setting → failed
 settings or recipients missing     → indeterminate (evidence_unavailable)
+default_policy null                → indeterminate (evidence_unavailable)
+default_policy null, Bcc off       → failed
 collector error                    → indeterminate (evidence_unavailable)
 ```
 
@@ -752,10 +758,14 @@ Migrated to the new statuses (TEAM-018).
 Current fixtures verify:
 
 ```text
-EnableSafeList false     → passed
-EnableSafeList true      → failed
-setting null or missing  → indeterminate (evidence_unavailable)
+EnableSafeList false                → passed
+EnableSafeList true                 → failed
+setting null or missing             → indeterminate (evidence_unavailable)
+default_policy null                 → indeterminate (evidence_unavailable)
+default_policy null, safe list on   → failed
 ```
+
+The collectors send `"default_policy": null` when the cmdlet returns nothing, so 2.1.2, 2.1.6 and 2.1.13 only read `default_policy` when it is an object.
 
 ### CIS 2.1.14 — Inbound anti-spam has no allowed domains
 
@@ -863,14 +873,16 @@ setting null, missing or wrong type → indeterminate (evidence_unavailable)
 
 ### CIS 5.1.4.1 — Device join restricted
 
-Migrated to the new statuses (TEAM-018).
+Migrated to the new statuses (TEAM-018). The collector reads `azureADJoin.allowedToJoin`, because Graph doesn't return `allowedUsers`. The policy checks its `@odata.type`, the same way 5.1.4.4 handles `registeringUsers`.
 
 Current fixtures verify:
 
 ```text
-allowed users set to selected users → passed
-allowed users set to all            → failed
-allowed users null or missing       → indeterminate (evidence_unavailable)
+enumerated membership (selected users/groups) → passed
+no membership (no one can join)               → passed
+all users membership                          → failed
+type null or missing                          → indeterminate (evidence_unavailable)
+type not recognised                           → indeterminate (evidence_unavailable)
 ```
 
 ### CIS 5.1.4.2 — Maximum devices per user limited
@@ -901,6 +913,8 @@ setting null, missing or wrong type → indeterminate (evidence_unavailable)
 ### CIS 5.1.4.4 — Local admin assignment limited during Entra join
 
 Migrated to the new statuses (TEAM-018).
+
+An unrecognised membership type returns indeterminate as well as null. This keeps main's earlier behaviour, where an unrecognised type was already "unable to determine". If Microsoft adds a new type, we can't know whether it limits local admin rights, so passing it could be a false pass and failing it a false fail.
 
 Current fixtures verify:
 
@@ -972,14 +986,15 @@ role id null or missing          → indeterminate (evidence_unavailable)
 
 ### CIS 5.1.6.3 — Guest invitations limited
 
-Migrated to the new statuses (TEAM-018).
+Migrated to the new statuses (TEAM-018). The benchmark asks for adminsAndGuestInviters "or more restrictive", so `none` also passes.
 
 Current fixtures verify:
 
 ```text
-adminsAndGuestInviters         → passed
-any other value                → failed
-setting null, missing or empty → indeterminate (evidence_unavailable)
+adminsAndGuestInviters          → passed
+none (most restrictive)         → passed
+any other value                 → failed
+setting null, missing or empty  → indeterminate (evidence_unavailable)
 ```
 
 ### CIS 5.2.2.2 — MFA for all users

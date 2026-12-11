@@ -40,3 +40,15 @@ test_indeterminate_collector_error if {
 	result.status == "indeterminate"
 	result.reason == "evidence_unavailable"
 }
+
+test_indeterminate_default_policy_null if {
+	result := data.cis.microsoft_365_foundations.v6_0_0.control_2_1_2.result with input as {"default_policy": null}
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_failed_default_policy_null_top_level_off if {
+	result := data.cis.microsoft_365_foundations.v6_0_0.control_2_1_2.result with input as {"default_policy": null, "enable_file_filter": false}
+	result.status == "failed"
+	result.reason == null
+}

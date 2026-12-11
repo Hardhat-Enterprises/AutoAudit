@@ -42,14 +42,17 @@ result := {
 	not evidence_complete
 }
 
-# Expected: only admins and Guest Inviter role can invite.
+# Expected: only admins and the Guest Inviter role can invite, or something
+# more restrictive. "none" (nobody can invite) is the most restrictive setting.
+compliant_values := {"adminsAndGuestInviters", "none"}
+
 result := {
 	"status": "passed",
 	"reason": null,
-	"message": "Guest invitations are limited to admins and Guest Inviter role (allowInvitesFrom=adminsAndGuestInviters)",
+	"message": sprintf("Guest invitations are limited to admins and Guest Inviter role or more restrictive (allowInvitesFrom=%v)", [allow_invites_from]),
 	"details": {"allow_invites_from": allow_invites_from},
 } if {
-	allow_invites_from == "adminsAndGuestInviters"
+	allow_invites_from in compliant_values
 }
 
 result := {
@@ -59,5 +62,5 @@ result := {
 	"details": {"allow_invites_from": allow_invites_from},
 } if {
 	evidence_complete
-	allow_invites_from != "adminsAndGuestInviters"
+	not allow_invites_from in compliant_values
 }

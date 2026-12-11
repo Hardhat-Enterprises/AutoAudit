@@ -28,10 +28,17 @@ default result := {
 	"details": {},
 }
 
+# The collector sends "default_policy": null when the cmdlet returns nothing.
+# object.get() errors on null, so only read it when it's an object.
+default_policy := p if {
+	p := object.get(input, "default_policy", null)
+	is_object(p)
+} else := {}
+
 enable_file_filter := object.get(
 	input,
 	"enable_file_filter",
-	object.get(object.get(input, "default_policy", {}), "EnableFileFilter", null),
+	object.get(default_policy, "EnableFileFilter", null),
 )
 
 # Runs first. The setting must come back as a real true/false value, with no collector error.

@@ -5,7 +5,7 @@
   "control_id": "5.1.4.1",
   "scenario": "Indeterminate null",
   "input": {
-    "azure_ad_join_allowed_users": null
+    "azure_ad_join_allowed_to_join_type": null
   },
   "expected": {
     "status": "indeterminate",

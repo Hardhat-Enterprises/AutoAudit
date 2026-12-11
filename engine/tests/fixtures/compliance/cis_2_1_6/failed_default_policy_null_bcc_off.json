@@ -2,10 +2,11 @@
   "framework": "cis",
   "benchmark": "microsoft-365-foundations",
   "version": "v6.0.0",
-  "control_id": "5.1.4.1",
-  "scenario": "Failed all users any case",
+  "control_id": "2.1.6",
+  "scenario": "Failed default policy null bcc off",
   "input": {
-    "azure_ad_join_allowed_users": "All"
+    "default_policy": null,
+    "bcc_suspicious_outbound_mail": false
   },
   "expected": {
     "status": "failed"
