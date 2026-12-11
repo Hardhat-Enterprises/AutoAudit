@@ -81,7 +81,7 @@ result := {
 	enabled == false
 }
 
-# 4. needs_review - enabled, but wth exceptions. CIS accepts exclusions only if documented, which the engine can't verify.
+# 4. needs_review - enabled, but with exceptions. CIS accepts exclusions only if documented, which the engine can't verify.
 result := {
 	"status": "indeterminate",
 	"reason": "needs_review",

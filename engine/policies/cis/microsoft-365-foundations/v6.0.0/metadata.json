@@ -101,9 +101,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.groups.groups",
       "policy_file": "1.2.1_no_unmanaged_public_groups.rego",
-      "requires_permissions": [
-        "Group.Read.All"
-      ],
+      "requires_permissions": ["Group.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1213.002",
@@ -124,9 +122,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.mailbox.mailboxes",
       "policy_file": "1.2.2_shared_mailbox_signin_blocked.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -147,9 +143,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.domains.password_policy",
       "policy_file": "1.3.1_password_expiration.rego",
-      "requires_permissions": [
-        "Domain.Read.All"
-      ],
+      "requires_permissions": ["Domain.Read.All"],
       "notes": null
     },
     {
@@ -164,9 +158,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.policies.activity_based_timeout",
       "policy_file": "1.3.2_idle_session_timeout.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "notes": "Uses Microsoft Graph /policies/activityBasedTimeoutPolicies to collect idle timeout evidence. The Rego policy checks for a timeout greater than zero and no more than 180 minutes. Not yet validated against a live tenant."
     },
     {
@@ -181,9 +173,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.organization.sharing_policy",
       "policy_file": "1.3.3_external_calendar_sharing_restricted.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "notes": "Uses Exchange Online Get-SharingPolicy evidence to flag enabled external-sharing policies and an enabled Default Sharing Policy. Current Rego behaviour treats absent policy evidence as compliant; missing-evidence handling requires review."
     },
     {
@@ -198,9 +188,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.applications.apps_and_services_settings",
       "policy_file": "1.3.4_user_owned_apps_restricted.rego",
-      "requires_permissions": [
-        "OrgSettings-AppsAndServices.Read.All"
-      ],
+      "requires_permissions": ["OrgSettings-AppsAndServices.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1137.006",
@@ -221,9 +209,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.applications.forms_settings",
       "policy_file": "1.3.5_forms_internal_phishing_protection.rego",
-      "requires_permissions": [
-        "OrgSettings-Forms.Read.All"
-      ],
+      "requires_permissions": ["OrgSettings-Forms.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1598",
@@ -244,9 +230,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.organization.organization_config",
       "policy_file": "1.3.6_customer_lockbox_enabled.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "notes": null
     },
     {
@@ -261,9 +245,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.applications.third_party_storage_services",
       "policy_file": "1.3.7_third_party_storage_services.rego",
-      "requires_permissions": [
-        "Application.Read.All"
-      ],
+      "requires_permissions": ["Application.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1567.002",
@@ -299,9 +281,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.organization.owa_mailbox_policy",
       "policy_file": "1.3.9_bookings_restrictions.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1684.001",
@@ -322,9 +302,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.safe_links_policy",
       "policy_file": "2.1.1_SafeLinks_OfficeApplications_Enabled.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1566.002",
@@ -345,9 +323,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.malware_filter_policy",
       "policy_file": "2.1.2_Common_AttachmentTypes_Filter_Enabled.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1566.001",
@@ -368,9 +344,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.malware_filter_policy",
       "policy_file": "2.1.3_Notifications_InternalUsers_sendingMalware_Enabled.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "notes": null
     },
     {
@@ -385,9 +359,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.safe_attachment_policy",
       "policy_file": "2.1.4_Safe_AttachementsPolicy_Enabled.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1566.001",
@@ -408,9 +380,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.atp_policy_o365",
       "policy_file": "2.1.5_Safe_Attachments_SharePoint_OneDrive_MSTeams_Enabled.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1204.002",
@@ -431,9 +401,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.hosted_outbound_spam_filter",
       "policy_file": "2.1.6_Exchange_OnlineSpam_Policies_Notify_Administrators.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "notes": null
     },
     {
@@ -448,9 +416,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.anti_phish_policy",
       "policy_file": "2.1.7_AntiPhishing_Policy_is_created.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1566",
@@ -471,9 +437,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.dns.dns_security_records",
       "policy_file": "2.1.8_SPF_records_published.rego",
-      "requires_permissions": [
-        "Domain.Read.All"
-      ],
+      "requires_permissions": ["Domain.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1684.002",
@@ -494,9 +458,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.authentication.dkim_signing_config",
       "policy_file": "2.1.9_DKIM_is_enabled.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1684.002",
@@ -517,9 +479,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.dns.dns_security_records",
       "policy_file": "2.1.10_DMARC_records_published.rego",
-      "requires_permissions": [
-        "Domain.Read.All"
-      ],
+      "requires_permissions": ["Domain.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1684.002",
@@ -540,9 +500,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.malware_filter_policy",
       "policy_file": "2.1.11_Comprehensive_Attachment_Filtering_Applied.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1566.001",
@@ -563,9 +521,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.hosted_connection_filter",
       "policy_file": "2.1.12_ConnectionFilter_IPAllowList_not_used.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1566",
@@ -586,9 +542,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.hosted_connection_filter",
       "policy_file": "2.1.13_Connection_Filter_SafeList_Off.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1566",
@@ -609,9 +563,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.hosted_content_filter",
       "policy_file": "2.1.14_Inbound_AntiSpam_Policies_DoNot_AllowedDomains.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1684.002",
@@ -632,9 +584,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.hosted_outbound_spam_filter",
       "policy_file": "2.1.15_Outbound_AntiSpam_MessageLimits_InPlace.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -670,9 +620,7 @@
       "automation_status": "blocked",
       "data_collector_id": "exchange.protection.priority_account_protection_config",
       "policy_file": null,
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1566",
@@ -693,9 +641,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.priority_account_protection",
       "policy_file": "2.4.2_priority_account_strict_protection.rego",
-      "requires_permissions": [
-        "Exchange.ManageAsApp"
-      ],
+      "requires_permissions": ["Exchange.ManageAsApp"],
       "mitre_attack": [
         {
           "technique_id": "T1566",
@@ -731,9 +677,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.protection.teams_protection_policy",
       "policy_file": "2.4.4_Zero_hour_AutoPurge_MSTeams_is_On.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "notes": null
     },
     {
@@ -748,9 +692,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.organization.admin_audit_log_config",
       "policy_file": "3.1.1_microsoft_365_audit_log_search_enabled.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1685.002",
@@ -816,9 +758,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.devices.device_management_settings",
       "policy_file": "4.1_mark_unmanaged_devices_not_compliant.rego",
-      "requires_permissions": [
-        "DeviceManagementConfiguration.Read.All"
-      ],
+      "requires_permissions": ["DeviceManagementConfiguration.Read.All"],
       "notes": "Uses Microsoft Graph beta /deviceManagement/settings. The Rego policy applies a heuristic requiring secureByDefault and isScheduledActionEnabled to both be true. This heuristic requires validation against the benchmark requirement."
     },
     {
@@ -833,9 +773,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.devices.enrollment_restrictions",
       "policy_file": "4.2_block_personal_device_enrollment.rego",
-      "requires_permissions": [
-        "DeviceManagementConfiguration.Read.All"
-      ],
+      "requires_permissions": ["DeviceManagementConfiguration.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1098.005",
@@ -871,9 +809,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.policies.authorization_policy",
       "policy_file": "5.1.2.2_block_third_party_integrated_apps.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1136.003",
@@ -894,9 +830,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.policies.authorization_policy",
       "policy_file": "5.1.2.3_restrict_tenant_creation.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "notes": "Check allowedToCreateTenants"
     },
     {
@@ -962,9 +896,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.groups.groups",
       "policy_file": "5.1.3.1_dynamic_guest_group_exists.rego",
-      "requires_permissions": [
-        "Group.Read.All"
-      ],
+      "requires_permissions": ["Group.Read.All"],
       "notes": "Uses the groups collector's dynamic_groups evidence. The Rego policy reports compliance when at least one dynamic membership rule contains 'guest' (case-insensitive). It does not fully validate the rule's meaning; review matching rules to confirm they select guest users."
     },
     {
@@ -979,9 +911,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.policies.authorization_policy",
       "policy_file": "5.1.3.2_block_security_group_creation.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "notes": "Check allowedToCreateSecurityGroups"
     },
     {
@@ -996,9 +926,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.devices.device_registration_policy",
       "policy_file": "5.1.4.1_restrict_device_join.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1098.005",
@@ -1019,9 +947,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.devices.device_registration_policy",
       "policy_file": "5.1.4.2_max_devices_per_user.rego",
-      "requires_permissions": [
-        "Policy.Read.DeviceConfiguration"
-      ],
+      "requires_permissions": ["Policy.Read.DeviceConfiguration"],
       "mitre_attack": [
         {
           "technique_id": "T1098.005",
@@ -1042,9 +968,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.devices.device_registration_policy",
       "policy_file": "5.1.4.3_disable_global_admin_local_admin.rego",
-      "requires_permissions": [
-        "Policy.Read.DeviceConfiguration"
-      ],
+      "requires_permissions": ["Policy.Read.DeviceConfiguration"],
       "notes": null
     },
     {
@@ -1059,9 +983,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.devices.device_registration_policy",
       "policy_file": "5.1.4.4_restrict_local_admin_assignment.rego",
-      "requires_permissions": [
-        "Policy.Read.DeviceConfiguration"
-      ],
+      "requires_permissions": ["Policy.Read.DeviceConfiguration"],
       "notes": "Collector is corrected and policy is implemented"
     },
     {
@@ -1076,9 +998,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.devices.device_registration_policy",
       "policy_file": "5.1.4.5_enable_laps.rego",
-      "requires_permissions": [
-        "Policy.Read.DeviceConfiguration"
-      ],
+      "requires_permissions": ["Policy.Read.DeviceConfiguration"],
       "notes": "Uses Microsoft Graph beta /policies/deviceRegistrationPolicy and maps localAdminPassword.isEnabled to laps_enabled. The Rego policy reports compliance only when laps_enabled is true. Missing, null or invalid values report that LAPS status cannot be determined."
     },
     {
@@ -1093,9 +1013,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.policies.authorization_policy",
       "policy_file": "5.1.4.6_restrict_bitlocker_key_recovery.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "notes": "Check allowedToReadBitlockerKeysForOwnedDevice"
     },
     {
@@ -1110,9 +1028,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.policies.authorization_policy",
       "policy_file": "5.1.5.1_block_user_app_consent.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1528",
@@ -1133,9 +1049,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.policies.admin_consent_request_policy",
       "policy_file": "5.1.5.2_admin_consent_workflow_enabled.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "notes": null
     },
     {
@@ -1150,9 +1064,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.policies.b2b_policy",
       "policy_file": "5.1.6.1_restrict_collaboration_invite_domains.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "notes": null
     },
     {
@@ -1167,9 +1079,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.policies.authorization_policy",
       "policy_file": "5.1.6.2_restrict_guest_user_access.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1087.004",
@@ -1190,9 +1100,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.policies.authorization_policy",
       "policy_file": "5.1.6.3_limit_guest_invitations.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "notes": "Check allowInvitesFrom"
     },
     {
@@ -1222,9 +1130,7 @@
       "automation_status": "deferred",
       "data_collector_id": "entra.conditional_access.policies",
       "policy_file": null,
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -1245,9 +1151,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.conditional_access.policies",
       "policy_file": "5.2.2.2_mfa_all_users.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -1268,9 +1172,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.conditional_access.legacy_auth_block",
       "policy_file": "5.2.2.3_block_legacy_auth.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -1291,9 +1193,7 @@
       "automation_status": "deferred",
       "data_collector_id": "entra.conditional_access.policies",
       "policy_file": null,
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "notes": "Requires admin role verification"
     },
     {
@@ -1308,9 +1208,7 @@
       "automation_status": "deferred",
       "data_collector_id": "entra.conditional_access.policies",
       "policy_file": null,
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1566",
@@ -1331,9 +1229,7 @@
       "automation_status": "deferred",
       "data_collector_id": "entra.conditional_access.policies",
       "policy_file": null,
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -1354,9 +1250,7 @@
       "automation_status": "deferred",
       "data_collector_id": "entra.conditional_access.policies",
       "policy_file": null,
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -1377,9 +1271,7 @@
       "automation_status": "deferred",
       "data_collector_id": "entra.conditional_access.policies",
       "policy_file": null,
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -1400,9 +1292,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.conditional_access.policies",
       "policy_file": "5.2.2.9_managed_device_required.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -1423,9 +1313,7 @@
       "automation_status": "deferred",
       "data_collector_id": "entra.conditional_access.policies",
       "policy_file": null,
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1098",
@@ -1446,9 +1334,7 @@
       "automation_status": "deferred",
       "data_collector_id": "entra.conditional_access.policies",
       "policy_file": null,
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1098.005",
@@ -1469,9 +1355,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.conditional_access.policies",
       "policy_file": "5.2.2.12_block_device_code_flow.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1528",
@@ -1492,9 +1376,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.authentication.mfa_fatigue_protection",
       "policy_file": "5.2.3.1_mfa_fatigue_protection.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1621",
@@ -1515,9 +1397,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.authentication.password_protection",
       "policy_file": "5.2.3.2_custom_banned_passwords_enabled.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1110",
@@ -1538,9 +1418,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.authentication.password_protection",
       "policy_file": "5.2.3.3_enable_on_prem_password_protection.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1110",
@@ -1561,9 +1439,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.authentication.mfa_registration_report",
       "policy_file": "5.2.3.4_all_members_mfa_capable.rego",
-      "requires_permissions": [
-        "AuditLog.Read.All"
-      ],
+      "requires_permissions": ["AuditLog.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -1584,9 +1460,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.authentication.authentication_methods",
       "policy_file": "5.2.3.5_disable_weak_auth_methods.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -1607,9 +1481,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.authentication.authentication_methods",
       "policy_file": "5.2.3.6_enable_system_preferred_mfa.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "notes": null
     },
     {
@@ -1624,9 +1496,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.authentication.authentication_methods",
       "policy_file": "5.2.3.7_disable_email_otp.rego",
-      "requires_permissions": [
-        "Policy.Read.All"
-      ],
+      "requires_permissions": ["Policy.Read.All"],
       "notes": null
     },
     {
@@ -1656,9 +1526,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.governance.pim_role_policies",
       "policy_file": "5.3.1_pim_enabled.rego",
-      "requires_permissions": [
-        "RoleManagement.Read.Directory"
-      ],
+      "requires_permissions": ["RoleManagement.Read.Directory"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -1679,9 +1547,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.governance.access_reviews",
       "policy_file": "5.3.2_guest_access_reviews_configured.rego",
-      "requires_permissions": [
-        "AccessReview.Read.All"
-      ],
+      "requires_permissions": ["AccessReview.Read.All"],
       "notes": null
     },
     {
@@ -1696,9 +1562,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.governance.access_reviews",
       "policy_file": "5.3.3_privileged_role_access_reviews_configured.rego",
-      "requires_permissions": [
-        "AccessReview.Read.All"
-      ],
+      "requires_permissions": ["AccessReview.Read.All"],
       "notes": "Combined with pim_role_policies"
     },
     {
@@ -1713,9 +1577,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.governance.pim_role_policies",
       "policy_file": "5.3.4_ga_activation_requires_approval.rego",
-      "requires_permissions": [
-        "RoleManagement.Read.Directory"
-      ],
+      "requires_permissions": ["RoleManagement.Read.Directory"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -1736,9 +1598,7 @@
       "automation_status": "ready",
       "data_collector_id": "entra.governance.pim_role_policies",
       "policy_file": "5.3.5_pra_activation_requires_approval.rego",
-      "requires_permissions": [
-        "RoleManagement.Read.Directory"
-      ],
+      "requires_permissions": ["RoleManagement.Read.Directory"],
       "mitre_attack": [
         {
           "technique_id": "T1098",
@@ -1759,9 +1619,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.organization.organization_config",
       "policy_file": "6.1.1_audit_disabled.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1685.002",
@@ -1782,9 +1640,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.mailbox.mailbox_audit_actions",
       "policy_file": "6.1.2_mailbox_audit_actions.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1685.002",
@@ -1805,9 +1661,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.mailbox.mailbox_audit",
       "policy_file": "6.1.3_audit_bypass.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1685.002",
@@ -1828,9 +1682,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.transport.transport_rules",
       "policy_file": "6.2.1_mail_forwarding_blocked.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1114.003",
@@ -1851,9 +1703,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.transport.transport_rules",
       "policy_file": "6.2.2_transport_whitelist.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1566",
@@ -1874,9 +1724,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.transport.external_in_outlook",
       "policy_file": "6.2.3_external_sender_tagging.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1566",
@@ -1897,9 +1745,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.mailbox.role_assignment_policy",
       "policy_file": "6.3.1_outlook_addins.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1137.006",
@@ -1920,9 +1766,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.organization.organization_config",
       "policy_file": "6.5.1_modern_auth.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -1943,9 +1787,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.organization.organization_config",
       "policy_file": "6.5.2_mailtips.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "notes": null
     },
     {
@@ -1960,9 +1802,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.organization.owa_mailbox_policy",
       "policy_file": "6.5.3_storage_providers.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "notes": null
     },
     {
@@ -1977,9 +1817,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.organization.transport_config",
       "policy_file": "6.5.4_smtp_auth.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -2000,9 +1838,7 @@
       "automation_status": "ready",
       "data_collector_id": "exchange.organization.organization_config",
       "policy_file": "6.5.5_direct_send.rego",
-      "requires_permissions": [
-        "Exchange.Manage"
-      ],
+      "requires_permissions": ["Exchange.Manage"],
       "mitre_attack": [
         {
           "technique_id": "T1684.002",
@@ -2023,9 +1859,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.2.1_modern_auth_sharepoint.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "mitre_attack": [
         {
           "technique_id": "T1078.004",
@@ -2046,9 +1880,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.2.2_enable_azure_ad_b2b_integration.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "notes": null
     },
     {
@@ -2063,9 +1895,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.2.3_restrict_external_content_sharing.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "notes": null
     },
     {
@@ -2080,9 +1910,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.2.4_onedrive_sharing_restricted.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "notes": "Collector and policy implemented using PnP integration"
     },
     {
@@ -2097,9 +1925,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.2.5_guest_resharing.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "notes": null
     },
     {
@@ -2114,9 +1940,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.2.6_restrict_external_domain_sharing.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "mitre_attack": [
         {
           "technique_id": "T1567.002",
@@ -2137,9 +1961,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.2.7_link_sharing_restricted.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "notes": "Collector extended with default_sharing_link_type and policy implemented"
     },
     {
@@ -2154,9 +1976,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.2.8_restrict_external_sharing_by_security_group.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "mitre_attack": [
         {
           "technique_id": "T1567.002",
@@ -2177,9 +1997,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.2.9_guest_access_site_onedrive_expiration.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "notes": "Uses sharepoint.pnp.tenant evidence for ExternalUserExpirationRequired and ExternalUserExpireInDays. Not yet validated against a live tenant."
     },
     {
@@ -2194,9 +2012,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.2.10_reauthentication_verification_code.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "notes": "Uses the existing sharepoint.pnp.tenant collector with EmailAttestationRequired and EmailAttestationReAuthDays evidence."
     },
     {
@@ -2211,9 +2027,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.2.11_default_sharing_link_permission.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "notes": null
     },
     {
@@ -2228,9 +2042,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.3.1_disallow_infected_file_download.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "mitre_attack": [
         {
           "technique_id": "T1204.002",
@@ -2251,9 +2063,7 @@
       "automation_status": "ready",
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.3.2_restrict_onedrive_sync_unmanaged_devices.rego",
-      "requires_permissions": [
-        "SharePoint.Admin"
-      ],
+      "requires_permissions": ["SharePoint.Admin"],
       "notes": null
     },
     {
