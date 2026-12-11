@@ -2,150 +2,158 @@ package cis.microsoft_365_foundations.v6_0_0.test_control_2_4_2
 
 import rego.v1
 
-# --- Compliant: both rules enabled, scoped, and matching via SentTo ---
+control := data.cis.microsoft_365_foundations.v6_0_0.control_2_4_2
 
-test_compliant_matching_sent_to if {
-	result := data.cis.microsoft_365_foundations.v6_0_0.control_2_4_2.result with input as {
-		"atp_strict_rule_found": true,
-		"atp_strict_rule_state": "Enabled",
-		"atp_strict_rule_sent_to": ["ceo@contoso.com", "cfo@contoso.com"],
-		"atp_strict_rule_sent_to_member_of": [],
-		"atp_strict_rule_recipient_domain_is": [],
-		"eop_strict_rule_found": true,
-		"eop_strict_rule_state": "Enabled",
-		"eop_strict_rule_sent_to": ["cfo@contoso.com", "ceo@contoso.com"],
-		"eop_strict_rule_sent_to_member_of": [],
-		"eop_strict_rule_recipient_domain_is": [],
-	}
-	result.compliant == true
-	contains(result.message, "same priority accounts")
+# --- Both rules found, enabled and scoped to the same recipients ---
+base_input := {
+	"atp_strict_rule_found": true,
+	"atp_strict_rule_state": "Enabled",
+	"atp_strict_rule_sent_to": ["ceo@contoso.com", "cfo@contoso.com"],
+	"atp_strict_rule_sent_to_member_of": [],
+	"atp_strict_rule_recipient_domain_is": [],
+	"eop_strict_rule_found": true,
+	"eop_strict_rule_state": "Enabled",
+	"eop_strict_rule_sent_to": ["cfo@contoso.com", "ceo@contoso.com"],
+	"eop_strict_rule_sent_to_member_of": [],
+	"eop_strict_rule_recipient_domain_is": [],
 }
 
-# --- Compliant: both rules matching via SentToMemberOf (group-based scoping) ---
+# --- needs_review: both rules enabled, scoped, and covering same recipients ---
+# No pass result, the engine cannot tell if the recipients are priority accounts.
 
-test_compliant_matching_sent_to_member_of if {
-	result := data.cis.microsoft_365_foundations.v6_0_0.control_2_4_2.result with input as {
-		"atp_strict_rule_found": true,
-		"atp_strict_rule_state": "Enabled",
+test_needs_review_matching_sent_to if {
+	result := control.result with input as base_input
+	result.status == "indeterminate"
+	result.reason == "needs_review"
+	contains(result.message, "confirm they are the organisation's priority accounts")
+	result.details.same_priority_accounts_covered == true
+}
+
+test_needs_review_matching_sent_to_member_of if {
+	result := control.result with input as object.union(base_input, {
 		"atp_strict_rule_sent_to": [],
 		"atp_strict_rule_sent_to_member_of": ["Executives"],
-		"atp_strict_rule_recipient_domain_is": [],
-		"eop_strict_rule_found": true,
-		"eop_strict_rule_state": "Enabled",
 		"eop_strict_rule_sent_to": [],
 		"eop_strict_rule_sent_to_member_of": ["Executives"],
-		"eop_strict_rule_recipient_domain_is": [],
-	}
-	result.compliant == true
+	})
+	result.status == "indeterminate"
+	result.reason == "needs_review"
 }
 
-# --- Non-compliant: the Codex-flagged case — different recipients on each side ---
+test_never_passes_when_correctly_configured if {
+	result := control.result with input as base_input
+	result.status != "passed"
+}
 
-test_non_compliant_mismatched_recipients if {
-	result := data.cis.microsoft_365_foundations.v6_0_0.control_2_4_2.result with input as {
-		"atp_strict_rule_found": true,
-		"atp_strict_rule_state": "Enabled",
+# --- failed: a rule is missing, disabled, or unscoped, or they cover different recipients ---
+
+test_failed_mismatched_recipients if {
+	result := control.result with input as object.union(base_input, {
 		"atp_strict_rule_sent_to": ["ceo@contoso.com"],
-		"atp_strict_rule_sent_to_member_of": [],
-		"atp_strict_rule_recipient_domain_is": [],
-		"eop_strict_rule_found": true,
-		"eop_strict_rule_state": "Enabled",
 		"eop_strict_rule_sent_to": ["cfo@contoso.com"],
-		"eop_strict_rule_sent_to_member_of": [],
-		"eop_strict_rule_recipient_domain_is": [],
-	}
-	result.compliant == false
+	})
+	result.status == "failed"
+	result.reason == null
+	contains(result.message, "different recipients")
 	result.details.atp_strict_rule_scoped == true
 	result.details.eop_strict_rule_scoped == true
 	result.details.same_priority_accounts_covered == false
 }
 
-# --- Non-compliant: partial overlap is still not good enough (not the SAME set) ---
-
-test_non_compliant_partial_overlap if {
-	result := data.cis.microsoft_365_foundations.v6_0_0.control_2_4_2.result with input as {
-		"atp_strict_rule_found": true,
-		"atp_strict_rule_state": "Enabled",
+test_failed_partial_overlap if {
+	result := control.result with input as object.union(base_input, {
 		"atp_strict_rule_sent_to": ["ceo@contoso.com", "cfo@contoso.com"],
-		"atp_strict_rule_sent_to_member_of": [],
-		"atp_strict_rule_recipient_domain_is": [],
-		"eop_strict_rule_found": true,
-		"eop_strict_rule_state": "Enabled",
-		"eop_strict_rule_sent_to": ["cfo@contoso.com"],
-		"eop_strict_rule_sent_to_member_of": [],
-		"eop_strict_rule_recipient_domain_is": [],
-	}
-	result.compliant == false
+		"eop_strict_rule_sent_to": ["ceo@contoso.com"],
+	})
+	result.status == "failed"
+	result.details.same_priority_accounts_covered == false
 }
 
-# --- Non-compliant: disabled rule ---
-
-test_non_compliant_atp_disabled if {
-	result := data.cis.microsoft_365_foundations.v6_0_0.control_2_4_2.result with input as {
-		"atp_strict_rule_found": true,
-		"atp_strict_rule_state": "Disabled",
-		"atp_strict_rule_sent_to": ["ceo@contoso.com"],
-		"atp_strict_rule_sent_to_member_of": [],
-		"atp_strict_rule_recipient_domain_is": [],
-		"eop_strict_rule_found": true,
-		"eop_strict_rule_state": "Enabled",
-		"eop_strict_rule_sent_to": ["ceo@contoso.com"],
-		"eop_strict_rule_sent_to_member_of": [],
-		"eop_strict_rule_recipient_domain_is": [],
-	}
-	result.compliant == false
+test_failed_atp_rule_disabled if {
+	result := control.result with input as object.union(base_input, {"atp_strict_rule_state": "Disabled"})
+	result.status == "failed"
+	contains(result.message, "Defender for Office 365 (ATP)")
+	contains(result.message, "not enabled")
 	result.details.atp_strict_rule_scoped == false
 }
 
-# --- Non-compliant: unscoped (both found and enabled, but no recipients at all) ---
-
-test_non_compliant_unscoped if {
-	result := data.cis.microsoft_365_foundations.v6_0_0.control_2_4_2.result with input as {
-		"atp_strict_rule_found": true,
-		"atp_strict_rule_state": "Enabled",
-		"atp_strict_rule_sent_to": [],
-		"atp_strict_rule_sent_to_member_of": [],
-		"atp_strict_rule_recipient_domain_is": [],
-		"eop_strict_rule_found": true,
-		"eop_strict_rule_state": "Enabled",
-		"eop_strict_rule_sent_to": [],
-		"eop_strict_rule_sent_to_member_of": [],
-		"eop_strict_rule_recipient_domain_is": [],
-	}
-	result.compliant == false
+test_failed_eop_rule_disabled if {
+	result := control.result with input as object.union(base_input, {"eop_strict_rule_state": "Disabled"})
+	result.status == "failed"
+	contains(result.message, "Exchange Online Protection (EOP)")
 }
 
-# --- Non-compliant: rule missing entirely ---
+test_failed_unscoped_rules if {
+	result := control.result with input as object.union(base_input, {
+		"atp_strict_rule_sent_to": [],
+		"eop_strict_rule_sent_to": [],
+	})
+	result.status == "failed"
+	contains(result.message, "not scoped to specific recipients")
+}
 
-test_non_compliant_eop_rule_missing if {
-	result := data.cis.microsoft_365_foundations.v6_0_0.control_2_4_2.result with input as {
-		"atp_strict_rule_found": true,
-		"atp_strict_rule_state": "Enabled",
-		"atp_strict_rule_sent_to": ["ceo@contoso.com"],
-		"atp_strict_rule_sent_to_member_of": [],
-		"atp_strict_rule_recipient_domain_is": [],
+test_failed_eop_rule_not_found if {
+	result := control.result with input as object.union(base_input, {
 		"eop_strict_rule_found": false,
 		"eop_strict_rule_state": null,
 		"eop_strict_rule_sent_to": [],
-		"eop_strict_rule_sent_to_member_of": [],
-		"eop_strict_rule_recipient_domain_is": [],
-	}
-	result.compliant == false
+	})
+	result.status == "failed"
+	contains(result.message, "Exchange Online Protection (EOP) strict preset rule was not found")
 }
 
-# --- Fail closed: no evidence at all ---
-
-test_unable_to_determine_when_missing if {
-	result := data.cis.microsoft_365_foundations.v6_0_0.control_2_4_2.result with input as {}
-	result.compliant == false
-	result.message == "Unable to determine Strict Preset Security Policy configuration"
+test_failed_atp_rule_not_found if {
+	result := control.result with input as object.union(base_input, {
+		"atp_strict_rule_found": false,
+		"atp_strict_rule_state": null,
+		"atp_strict_rule_sent_to": [],
+	})
+	result.status == "failed"
+	contains(result.message, "Defender for Office 365 (ATP) strict preset rule was not found")
 }
 
-test_unable_to_determine_when_found_flags_null if {
-	result := data.cis.microsoft_365_foundations.v6_0_0.control_2_4_2.result with input as {
-		"atp_strict_rule_found": null,
-		"eop_strict_rule_found": null,
-	}
-	result.compliant == false
-	result.message == "Unable to determine Strict Preset Security Policy configuration"
+test_failed_both_rules_not_found_lists_both_reasons if {
+	result := control.result with input as object.union(base_input, {
+		"atp_strict_rule_found": false,
+		"atp_strict_rule_state": null,
+		"atp_strict_rule_sent_to": [],
+		"eop_strict_rule_found": false,
+		"eop_strict_rule_state": null,
+		"eop_strict_rule_sent_to": [],
+	})
+	result.status == "failed"
+	contains(result.message, "Defender for Office 365 (ATP)")
+	contains(result.message, "Exchange Online Protection (EOP)")
+}
+
+# --- evidence_unavailable ---
+
+test_evidence_unavailable_when_input_empty if {
+	result := control.result with input as {}
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_when_found_flag_null if {
+	result := control.result with input as object.union(base_input, {"atp_strict_rule_found": null})
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_when_found_flag_not_boolean if {
+	result := control.result with input as object.union(base_input, {"eop_strict_rule_found": "yes"})
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_when_found_rule_has_no_state if {
+	result := control.result with input as object.union(base_input, {"eop_strict_rule_state": null})
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_when_state_key_missing if {
+	result := control.result with input as object.remove(base_input, ["atp_strict_rule_state"])
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 }
