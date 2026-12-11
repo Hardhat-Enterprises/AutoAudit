@@ -19,32 +19,60 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_6_1_3
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+import rego.v1
 
-result := output if {
-    accounts_with_bypass := input.accounts_with_bypass_enabled
-    bypass_count := input.bypass_count
-
-    # Compliant when no accounts have audit bypass enabled
-    compliant := bypass_count == 0
-
-    output := {
-        "compliant": compliant,
-        "message": generate_message(bypass_count),
-        "affected_resources": [a.Name | some a in accounts_with_bypass],
-        "details": {
-            "accounts_with_bypass_enabled": bypass_count,
-            "bypassed_accounts": [a.Name | some a in accounts_with_bypass]
-        }
-    }
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
 }
 
-generate_message(bypass_count) := msg if {
-    bypass_count == 0
-    msg := "No accounts have mailbox audit bypass enabled"
+exception_note := "CIS allows audit bypass on accounts with a written exception; confirm each account listed has one"
+
+accounts_with_bypass := input.accounts_with_bypass_enabled if is_array(input.accounts_with_bypass_enabled)
+
+evidence_complete if {
+    is_array(input.accounts_with_bypass_enabled)
+    input.bypass_count == count(accounts_with_bypass)
 }
 
-generate_message(bypass_count) := msg if {
-    bypass_count > 0
-    msg := sprintf("%d account(s) have mailbox audit bypass enabled", [bypass_count])
+bypassed_names := [object.get(a, "Name", null) | some a in accounts_with_bypass]
+
+# 1. indeterminate - not enough evidence to decide
+result := {
+  "status": "indeterminate",
+  "reason": "evidence_unavailable",
+  "message": "Unable to determine if any accounts have mailbox audit bypass enabled",
+  "details": {},
+} if {
+  not evidence_complete
+}
+
+# 2. pass - no accounts have bypass enabled
+result := {
+  "status": "passed",
+  "reason": null,
+  "message": "No accounts have mailbox audit bypass enabled",
+  "details": {
+        "accounts_with_bypass_enabled": 0,
+        "bypassed_accounts": []
+    },
+} if {
+  evidence_complete
+  count(accounts_with_bypass) == 0
+}
+
+# 3. needs_review - at least one account has bypass enabled, which is allowed with a documented exception
+result := {
+  "status": "indeterminate",
+  "reason": "needs_review",
+  "message": sprintf("%d account(s) have mailbox audit bypass enabled. %s", [count(accounts_with_bypass), exception_note]),
+  "details": {
+        "accounts_with_bypass_enabled": count(accounts_with_bypass),
+        "bypassed_accounts": bypassed_names
+        },
+} if {
+  evidence_complete
+  count(accounts_with_bypass) > 0
 }

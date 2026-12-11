@@ -1,0 +1,23 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.5.2",
+  "scenario": "All MailTips enabled with the large audience threshold above the recommended value of 25",
+  "input": {
+    "organization_config": {
+      "MailTipsAllTipsEnabled": true,
+      "MailTipsExternalRecipientsTipsEnabled": true,
+      "MailTipsGroupMetricsEnabled": true,
+      "MailTipsLargeAudienceThreshold": 30
+    },
+    "customer_lockbox_enabled": true,
+    "oauth_enabled": true,
+    "audit_disabled": false,
+    "reject_direct_send": true
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "needs_review"
+  }
+}

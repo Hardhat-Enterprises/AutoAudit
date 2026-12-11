@@ -1,0 +1,23 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.5.2",
+  "scenario": "MailTipsLargeAudienceThreshold is not a number",
+  "input": {
+    "organization_config": {
+      "MailTipsAllTipsEnabled": true,
+      "MailTipsExternalRecipientsTipsEnabled": true,
+      "MailTipsGroupMetricsEnabled": true,
+      "MailTipsLargeAudienceThreshold": "25"
+    },
+    "customer_lockbox_enabled": true,
+    "oauth_enabled": true,
+    "audit_disabled": false,
+    "reject_direct_send": true
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

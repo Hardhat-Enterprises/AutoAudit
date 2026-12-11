@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.1.3",
+  "scenario": "No accounts have mailbox audit bypass enabled",
+  "input": {
+    "accounts_with_bypass_enabled": [],
+    "bypass_count": 0
+  },
+  "expected": {
+    "status": "passed",
+    "reason": null
+  }
+}

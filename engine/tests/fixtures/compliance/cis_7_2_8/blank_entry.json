@@ -9,6 +9,7 @@
     "guest_sharing_group_allow_list": [""]
   },
   "expected": {
-    "compliant": false
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
   }
 }

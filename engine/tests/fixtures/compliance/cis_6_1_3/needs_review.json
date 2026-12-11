@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.1.3",
+  "scenario": "One account has mailbox audit bypass enabled, which requires an approved exception",
+  "input": {
+    "accounts_with_bypass_enabled": ["account1"],
+    "bypass_count": 1
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "needs_review"
+  }
+}
