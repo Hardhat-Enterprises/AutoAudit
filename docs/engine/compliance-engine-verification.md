@@ -950,14 +950,17 @@ setting null, missing or wrong type → indeterminate (evidence_unavailable)
 
 ### CIS 5.1.5.1 — User consent to apps disabled
 
-Migrated to the new statuses (TEAM-018).
+Migrated to the new statuses (TEAM-018). Fails only when `ManagePermissionGrantsForSelf.microsoft-user-default-low` or `ManagePermissionGrantsForSelf.microsoft-user-default-legacy` is assigned, as the benchmark says (TEAM-043). Other entries, such as Teams resource-specific consent (`ManagePermissionGrantsForOwnedResource.*`), don't fail it.
 
 Current fixtures verify:
 
 ```text
-no permission grant policies assigned → passed
-one or more policies assigned         → failed
-policy list null or missing           → indeterminate (evidence_unavailable)
+no policies assigned                       → passed
+only an OwnedResource (Teams RSC) policy   → passed
+user-default-low assigned                  → failed
+user-default-legacy assigned               → failed
+legacy plus an OwnedResource policy        → failed
+policy list null or missing                → indeterminate (evidence_unavailable)
 ```
 
 ### CIS 5.1.5.2 — Admin consent workflow enabled

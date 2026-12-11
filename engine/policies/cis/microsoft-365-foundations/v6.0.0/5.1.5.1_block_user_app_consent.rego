@@ -31,9 +31,27 @@ assigned := object.get(perms, "permissionGrantPoliciesAssigned", null) if is_obj
 
 default assigned := null
 
+# CIS 5.1.5.1 only fails when users can consent to apps themselves, which is
+# what these two built-in policies allow. Other entries, such as Teams
+# resource-specific consent (ManagePermissionGrantsForOwnedResource.*), are fine.
+user_consent_policies := {
+	"ManagePermissionGrantsForSelf.microsoft-user-default-low",
+	"ManagePermissionGrantsForSelf.microsoft-user-default-legacy",
+}
+
+user_consent_assigned := [policy |
+	some policy in assigned
+	policy in user_consent_policies
+] if {
+	is_array(assigned)
+}
+
+default user_consent_assigned := []
+
 consent_details := {
 	"permission_grant_policies_assigned": assigned,
 	"permission_grant_policies_assigned_count": assigned_count,
+	"user_consent_policies_assigned": user_consent_assigned,
 }
 
 assigned_count := count(assigned) if is_array(assigned)
@@ -41,7 +59,6 @@ assigned_count := count(assigned) if is_array(assigned)
 default assigned_count := null
 
 # Runs first. The assigned policy list must come back as a list.
-# CIS intent: user consent should be disabled (empty list).
 evidence_complete if is_array(assigned)
 
 result := {
@@ -56,22 +73,22 @@ result := {
 result := {
 	"status": "passed",
 	"reason": null,
-	"message": "User consent to apps is disabled (permissionGrantPoliciesAssigned is empty)",
+	"message": "Users cannot consent to apps (no user-default-low or user-default-legacy consent policy assigned)",
 	"details": consent_details,
 } if {
 	evidence_complete
-	count(assigned) == 0
+	count(user_consent_assigned) == 0
 }
 
 result := {
 	"status": "failed",
 	"reason": null,
 	"message": sprintf(
-		"User consent to apps is enabled/restricted (permissionGrantPoliciesAssigned has %d entries)",
-		[count(assigned)],
+		"Users can consent to apps (%s assigned)",
+		[concat(", ", user_consent_assigned)],
 	),
 	"details": consent_details,
 } if {
 	evidence_complete
-	count(assigned) > 0
+	count(user_consent_assigned) > 0
 }

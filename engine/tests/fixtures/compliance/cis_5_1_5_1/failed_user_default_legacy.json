@@ -1,0 +1,17 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.5.1",
+  "scenario": "Failed user default legacy",
+  "input": {
+    "default_user_role_permissions": {
+      "permissionGrantPoliciesAssigned": [
+        "ManagePermissionGrantsForSelf.microsoft-user-default-legacy"
+      ]
+    }
+  },
+  "expected": {
+    "status": "failed"
+  }
+}
