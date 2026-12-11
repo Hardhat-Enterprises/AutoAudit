@@ -8,10 +8,27 @@ from pydantic import BaseModel, Field
 class AWSConnectionBase(BaseModel):
     """Base schema for AWS connection."""
 
-    name: str = Field(..., min_length=1, max_length=255, description="Friendly name for this connection")
-    account_id: str = Field(..., min_length=12, max_length=20, description="AWS account ID (12-digit number)")
-    access_key_id: str = Field(..., min_length=1, max_length=255, description="IAM access key ID")
-    region: str = Field("us-east-1", min_length=1, max_length=50, description="AWS region (e.g., us-east-1)")
+    name: str = Field(
+        ...,
+        min_length=1,
+        max_length=255,
+        description="Friendly name for this connection",
+    )
+    account_id: str = Field(
+        ...,
+        min_length=12,
+        max_length=20,
+        description="AWS account ID (12-digit number)",
+    )
+    access_key_id: str = Field(
+        ..., min_length=1, max_length=255, description="IAM access key ID"
+    )
+    region: str = Field(
+        "us-east-1",
+        min_length=1,
+        max_length=50,
+        description="AWS region (e.g., us-east-1)",
+    )
 
 
 class AWSConnectionCreate(AWSConnectionBase):
@@ -24,7 +41,10 @@ class AWSConnectionCreate(AWSConnectionBase):
         pattern=r"^[0-9]{12}$",
         description="AWS account ID (12-digit number)",
     )
-    secret_access_key: str = Field(..., min_length=1, description="IAM secret access key")
+    secret_access_key: str = Field(
+        ..., min_length=1, description="IAM secret access key"
+    )
+
 
 class AWSConnectionUpdate(BaseModel):
     """Schema for updating an AWS connection."""
@@ -38,7 +58,9 @@ class AWSConnectionUpdate(BaseModel):
         description="AWS account ID (12-digit number)",
     )
     access_key_id: str | None = Field(None, min_length=1, max_length=255)
-    secret_access_key: str | None = Field(None, min_length=1, description="New secret access key (if changing)")
+    secret_access_key: str | None = Field(
+        None, min_length=1, description="New secret access key (if changing)"
+    )
     region: str | None = Field(None, min_length=1, max_length=50)
     is_active: bool | None = None
 

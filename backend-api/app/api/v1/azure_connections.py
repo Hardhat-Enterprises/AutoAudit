@@ -41,7 +41,9 @@ async def _get_user_connection(
     return connection
 
 
-@router.post("/", response_model=AzureConnectionRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=AzureConnectionRead, status_code=status.HTTP_201_CREATED
+)
 async def create_connection(
     connection_data: AzureConnectionCreate,
     current_user: User = Depends(require_auditor_or_above),

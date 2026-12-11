@@ -20,12 +20,17 @@ Design notes (why this file is structured the way it is):
   change it made -- no manual cleanup or table truncation needed between
   tests.
 """
+
 import base64
 import os
 import subprocess  # nosec B404 -- fixed, hardcoded alembic invocation below; no untrusted input
 import sys
 import uuid
 from pathlib import Path
+from collections.abc import AsyncGenerator, Callable
+from datetime import datetime, timezone
+from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
 
 # ---------------------------------------------------------------------------
 # Environment MUST be set before any `app.*` import below.
@@ -34,11 +39,15 @@ os.environ.setdefault(
     "DATABASE_URL",
     "postgresql+asyncpg://autoaudit:autoaudit_dev_password@localhost:5432/autoaudit_test",  # pragma: allowlist secret
 )
-os.environ.setdefault("SECRET_KEY", "test-secret-key-not-for-production")  # pragma: allowlist secret
+os.environ.setdefault(
+    "SECRET_KEY", "test-secret-key-not-for-production"
+)  # pragma: allowlist secret
 os.environ.setdefault("BACKEND_PUBLIC_URL", "http://testserver")
 os.environ.setdefault("FRONTEND_URL", "http://localhost:3000")
 os.environ.setdefault("GOOGLE_OAUTH_CLIENT_ID", "test-client-id")
-os.environ.setdefault("GOOGLE_OAUTH_CLIENT_SECRET", "test-client-secret")  # pragma: allowlist secret
+os.environ.setdefault(
+    "GOOGLE_OAUTH_CLIENT_SECRET", "test-client-secret"
+)  # pragma: allowlist secret
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379")
 os.environ.setdefault("OPA_URL", "http://localhost:8181")
 # Benchmark metadata (policies/{framework}/{benchmark}/{version}/metadata.json)
@@ -58,12 +67,37 @@ os.environ.setdefault("ENCRYPTION_KEY", base64.urlsafe_b64encode(b"0" * 32).deco
 
 import pytest
 import pytest_asyncio
+from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from app.api.v1 import (
+    auth,
+    aws_connections,
+    azure_connections,
+    benchmarks,
+    contact,
+    m365_connections,
+    manual_verification,
+    platforms,
+    scans,
+    settings,
+    test as test_routes,
+    verification_templates,
+)
+from app.core.auth import get_current_user
 from app.db.base import engine
 from app.db.session import get_async_session
 from app.main import app
+from app.models.aws_connection import AWSConnection
+from app.models.azure_connection import AzureConnection
+from app.models.contact import ContactSubmission, SubmissionHistory, SubmissionNote
+from app.models.compliance import Scan
+from app.models.m365_connection import M365Connection
+from app.models.manual_scan_result_detail import ManualScanResultDetail
+from app.models.scan_result import ScanResult
+from app.models.user import Role, User
+from app.models.user_settings import UserSettings
 
 BACKEND_API_ROOT = Path(__file__).resolve().parents[1]
 
@@ -155,46 +189,15 @@ async def auth_client(client, registered_user):
     )
     assert resp.status_code == 204, resp.text  # nosec B101
     return client
+
+
 # Shared fixtures for backend-api tests.
-
-from collections.abc import AsyncGenerator, Callable
-from datetime import datetime, timezone
-from unittest.mock import AsyncMock, MagicMock
-from uuid import uuid4
-
-import pytest
-from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
-
-from app.api.v1 import (
-    auth,
-    aws_connections,
-    benchmarks,
-    contact,
-    m365_connections,
-    manual_verification,
-    platforms,
-    scans,
-    settings,
-    test as test_routes,
-    verification_templates,
-)
-from app.core.auth import get_current_user
-from app.db.session import get_async_session
-from app.models.aws_connection import AWSConnection
-from app.models.contact import ContactSubmission, SubmissionHistory, SubmissionNote
-from app.models.compliance import Scan
-from app.models.m365_connection import M365Connection
-from app.models.manual_scan_result_detail import ManualScanResultDetail
-from app.models.scan_result import ScanResult
-from app.models.user import Role, User
-from app.models.user_settings import UserSettings
-
 AUDITOR_FORBIDDEN_DETAIL = "Auditor or Admin access required"
 
 # Minimal app: mount routers needed by the suite (avoid evidence/OCR import chain).
 test_app = FastAPI()
 test_app.include_router(test_routes.router, prefix="/v1")
+test_app.include_router(azure_connections.router, prefix="/v1")
 test_app.include_router(auth.router, prefix="/v1")
 test_app.include_router(aws_connections.router, prefix="/v1")
 test_app.include_router(settings.router, prefix="/v1")
@@ -294,7 +297,7 @@ async def _populate_on_refresh(obj) -> None:
             obj.created_at = now
         if getattr(obj, "updated_at", None) is None:
             obj.updated_at = now
-    elif isinstance(obj, AWSConnection):
+    elif isinstance(obj, (AWSConnection, AzureConnection)):
         if getattr(obj, "id", None) is None:
             obj.id = 1
         if getattr(obj, "is_active", None) is None:

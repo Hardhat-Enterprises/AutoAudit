@@ -34,7 +34,9 @@ async def test_viewer_cannot_modify_aws_connections(
     client_factory, viewer_user, method, path, body
 ):
     async with client_factory(viewer_user) as client:
-        response = await getattr(client, method)(path, **({"json": body} if body else {}))
+        response = await getattr(client, method)(
+            path, **({"json": body} if body else {})
+        )
 
     assert response.status_code == 403
     assert response.json()["detail"] == AUDITOR_FORBIDDEN_DETAIL
