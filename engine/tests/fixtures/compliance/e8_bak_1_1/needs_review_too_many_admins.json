@@ -1,0 +1,97 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-BAK-1.1",
+  "scenario": "Six backup administrators, above the threshold of five",
+  "input": {
+    "protection_policies": [
+      {
+        "id": "policy-0",
+        "service": "exchangeProtectionPolicy",
+        "status": "active"
+      },
+      {
+        "id": "policy-1",
+        "service": "sharePointProtectionPolicy",
+        "status": "active"
+      },
+      {
+        "id": "policy-2",
+        "service": "oneDriveForBusinessProtectionPolicy",
+        "status": "active"
+      }
+    ],
+    "recent_restore_points": [
+      {
+        "id": "rp-0",
+        "protectionDateTime": "2026-12-10T08:00:00Z",
+        "expirationDateTime": "2027-12-10T08:00:00Z",
+        "protectionUnitType": "mailboxProtectionUnit"
+      },
+      {
+        "id": "rp-1",
+        "protectionDateTime": "2026-12-10T08:00:00Z",
+        "expirationDateTime": "2027-12-10T08:00:00Z",
+        "protectionUnitType": "siteProtectionUnit"
+      },
+      {
+        "id": "rp-2",
+        "protectionDateTime": "2026-12-10T08:00:00Z",
+        "expirationDateTime": "2027-12-10T08:00:00Z",
+        "protectionUnitType": "driveProtectionUnit"
+      }
+    ],
+    "restore_sessions": [
+      {
+        "id": "session-1",
+        "status": "completed",
+        "createdDateTime": "2099-01-01T00:00:00Z"
+      }
+    ],
+    "backup_admin_roles": [
+      {
+        "role_name": "Microsoft 365 Backup Administrator",
+        "member_count": 6,
+        "members": [
+          {
+            "id": "user-1",
+            "displayName": "Backup Admin 1",
+            "userPrincipalName": "backup.admin1@contoso.com"
+          },
+          {
+            "id": "user-2",
+            "displayName": "Backup Admin 2",
+            "userPrincipalName": "backup.admin2@contoso.com"
+          },
+          {
+            "id": "user-3",
+            "displayName": "Backup Admin 3",
+            "userPrincipalName": "backup.admin3@contoso.com"
+          },
+          {
+            "id": "user-4",
+            "displayName": "Backup Admin 4",
+            "userPrincipalName": "backup.admin4@contoso.com"
+          },
+          {
+            "id": "user-5",
+            "displayName": "Backup Admin 5",
+            "userPrincipalName": "backup.admin5@contoso.com"
+          },
+          {
+            "id": "user-6",
+            "displayName": "Backup Admin 6",
+            "userPrincipalName": "backup.admin6@contoso.com"
+          }
+        ]
+      }
+    ],
+    "roles_not_found": ["Exchange Backup Administrator"],
+    "detected_vendors": []
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "needs_review"
+  }
+}

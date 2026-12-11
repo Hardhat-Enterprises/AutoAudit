@@ -1,0 +1,28 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.2.1",
+  "scenario": "Auto-forwarding is turned off in the Default policy, but a non-default policy has it on",
+  "input": {
+    "transport_rules": [],
+    "total_rules": 0,
+    "forwarding_rules": [],
+    "whitelist_rules": [],
+    "outbound_spam_filter_policies": [
+      {
+        "name": "Default",
+        "auto_forwarding_mode": "Off"
+      },
+      {
+        "name": "Policy2",
+        "auto_forwarding_mode": "On"
+      }
+    ],
+    "auto_forwarding_blocked": true
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "needs_review"
+  }
+}

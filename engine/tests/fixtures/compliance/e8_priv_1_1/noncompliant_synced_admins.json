@@ -1,0 +1,21 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-PRIV-1.1",
+  "scenario": "Administrator synced from on-premises Active Directory",
+  "input": {
+    "admin_accounts": [
+      {
+        "userPrincipalName": "admin@test.com",
+        "displayName": "Administrator",
+        "on_premises_sync_enabled": true,
+        "admin_roles": ["Global Administrator"]
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed",
+    "reason": null
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "7.2.8",
+  "scenario": "External sharing is disabled tenant-wide so no security group restriction is needed",
+  "input": {
+    "tenant": {
+      "SharingCapability": 0,
+      "GuestSharingGroupAllowListInTenantByPrincipalIdentity": []
+    },
+    "sharing_capability": 0,
+    "guest_sharing_group_allow_list": []
+  },
+  "expected": {
+    "status": "passed",
+    "reason": null
+  }
+}

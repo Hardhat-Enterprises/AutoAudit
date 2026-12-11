@@ -19,48 +19,76 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_6_2_3
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+import rego.v1
 
-result := output if {
-    enabled := input.enabled
-    allowed_senders := input.allowed_senders
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
 
-    # Compliant when external tagging is enabled
-    compliant := enabled == true
+enabled := input.enabled if is_boolean(input.enabled)
 
-    output := {
-        "compliant": compliant,
-        "message": generate_message(enabled, allowed_senders),
-        "affected_resources": generate_affected_resources(compliant),
-        "details": {
+allow_list := input.external_in_outlook_settings.AllowList if is_array(input.external_in_outlook_settings.AllowList)
+
+default allow_list_count := 0
+allow_list_count := count(allow_list)
+
+evidence_complete if enabled == false
+
+evidence_complete if {
+    enabled == true
+    is_array(allow_list)
+}
+
+details := {
             "external_tagging_enabled": enabled,
-            "allowed_senders_count": count(allowed_senders),
-            "allowed_senders": allowed_senders
-        }
-    }
+            "allow_list_count": allow_list_count,
+            "allow_list": object.get(object.get(input, "external_in_outlook_settings", {}), "AllowList", null),
 }
 
-generate_message(enabled, allowed_senders) := msg if {
-    enabled == true
-    count(allowed_senders) == 0
-    msg := "External sender tagging is enabled with no exceptions"
+# 1. evidence_unavailable - not enough evidence to decide
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": "Unable to determine external tagging configuration (enabled is not a Boolean, or is true and AllowList is not a list)",
+	"details": {},
+} if {
+	not evidence_complete
 }
 
-generate_message(enabled, allowed_senders) := msg if {
-    enabled == true
-    count(allowed_senders) > 0
-    msg := sprintf("External sender tagging is enabled with %d exception(s)", [count(allowed_senders)])
+# 2. Pass - enabled with no exceptions
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": "External sender tagging is enabled with no exceptions",
+	"details": details,
+} if {
+	evidence_complete
+	enabled
+	allow_list_count == 0
 }
 
-generate_message(enabled, _) := msg if {
-    enabled == false
-    msg := "External sender tagging is disabled"
+# 3. Fail - explicitly disabled
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": "External sender tagging is disabled",
+	"details": details,
+} if {
+	evidence_complete
+	enabled == false
 }
 
-generate_message(enabled, _) := msg if {
-    enabled == null
-    msg := "Unable to determine external sender tagging status"
+# 4. needs_review - enabled, but with exceptions. CIS accepts exclusions only if documented, which the engine can't verify.
+result := {
+	"status": "indeterminate",
+	"reason": "needs_review",
+	"message": sprintf("External sender tagging is enabled with %d exception(s)", [allow_list_count]),
+	"details": details,
+} if {
+	evidence_complete
+	enabled
+	allow_list_count > 0
 }
-
-generate_affected_resources(true) := []
-generate_affected_resources(false) := ["External sender tagging is not enabled"]

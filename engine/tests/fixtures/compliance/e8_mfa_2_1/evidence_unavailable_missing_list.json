@@ -1,0 +1,20 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-MFA-2.1",
+  "scenario": "policies_requiring_mfa_for_all_users is not a list",
+  "input": {
+    "total_policies": 3,
+    "enabled_policies_count": 2,
+    "mfa_policies_count": 1,
+    "policies_requiring_mfa_for_all_users": true,
+    "policies_requiring_mfa_for_privileged_roles": [],
+    "privileged_roles_count": 3,
+    "all_mfa_policy_names": ["Require MFA for all users"]
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

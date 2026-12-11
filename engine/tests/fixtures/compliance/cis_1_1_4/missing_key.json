@@ -6,6 +6,7 @@
   "scenario": "No administrators detected - admin_accounts key is absent",
   "input": {},
   "expected": {
-    "compliant": false
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
   }
 }

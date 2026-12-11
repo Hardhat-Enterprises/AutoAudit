@@ -21,74 +21,102 @@ package essential_eight.asd_essential_eight.v2025.control_e8_priv_1_1
 
 import rego.v1
 
+default result := {
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
+}
+
 MAX_ADMIN_ACCOUNTS := 5
 
+# Checks whether admin_accounts as returned by the collector is both present and an array
+admins := input.admin_accounts if is_array(input.admin_accounts)
+
+# Default value in case admins array is missing/empty
+default admin_count := 0
+
+admin_count := count(admins)
+
+admins_present if admin_count > 0
+
+# Each admin needs the on_premises_sync_enabled flag set to true or false
+all_flags_usable if {
+    every a in admins {
+        is_boolean(object.get(a, "on_premises_sync_enabled", null))
+    }
+}
+
+# Enough evidence to determine a pass or fail result
+evidence_complete if {
+    admins_present
+    all_flags_usable
+}
+
+evidence_problem := "No administrative accounts were returned for assessment" if {
+    not admins_present
+} else := "One or more administrative accounts has no useable on_premises_sync_enabled value"
+
 synced_accounts := [a |
-    some a in input.admin_accounts
+    some a in admins
     a.on_premises_sync_enabled == true
 ]
 
-is_compliant := false if {
-    input.total_admin_accounts == 0
+# The two paths to failure, which are checked together so a tenant that breaks both only gets one result.
+# They default to false so that they are always defined when used as values in details below.
+default synced_present := false
+default threshold_exceeded := false
+
+synced_present if count(synced_accounts) > 0
+
+threshold_exceeded if admin_count > MAX_ADMIN_ACCOUNTS
+
+failure_reasons := array.concat(
+	[sprintf("%d privileged account(s) are synced from on-premises Active Directory and are not cloud-only", [count(synced_accounts)]) | synced_present],
+	[sprintf("Privileged access appears excessive: %d admin account(s) found, exceeding the threshold of %d", [admin_count, MAX_ADMIN_ACCOUNTS]) | threshold_exceeded],
+)
+
+details := {
+	"total_admin_accounts": admin_count,
+	"cloud_only_admin_count": admin_count - count(synced_accounts),
+	"synced_admin_count": count(synced_accounts),
+	"synced_accounts": [upn |
+		some a in synced_accounts
+		upn := object.get(a, "userPrincipalName", object.get(a, "id", null))
+	],
+	"threshold": MAX_ADMIN_ACCOUNTS,
+	"threshold_exceeded": threshold_exceeded,
+	"synced_accounts_present": synced_present,
 }
 
-is_compliant := true if {
-    input.total_admin_accounts > 0
-    count(synced_accounts) == 0
-    input.total_admin_accounts <= MAX_ADMIN_ACCOUNTS
-}
-
-is_compliant := false if {
-    input.total_admin_accounts > 0
-    count(synced_accounts) > 0
-}
-
-is_compliant := false if {
-    input.total_admin_accounts > MAX_ADMIN_ACCOUNTS
-}
-
-default is_compliant := false
-
+# 1. Indeterminate: Not enough evidence to decide
 result := {
-    "compliant": is_compliant,
-    "message": message,
-    "details": {
-        "total_admin_accounts": input.total_admin_accounts,
-        "cloud_only_admin_count": input.cloud_only_admin_count,
-        "synced_admin_count": input.synced_admin_count,
-        "synced_accounts": [a.userPrincipalName | some a in synced_accounts],
-        "threshold": MAX_ADMIN_ACCOUNTS,
-        "threshold_exceeded": input.total_admin_accounts > MAX_ADMIN_ACCOUNTS,
-    },
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": evidence_problem,
+	"details": {"evidence_complete": false, "total_admin_accounts": admin_count},
+} if {
+	not evidence_complete
 }
 
-message := "No admin accounts detected - check collector permissions" if {
-    input.total_admin_accounts == 0
+# 2. Pass: All admins are cloud-only and number of admins is within the threshold
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": sprintf("Privileged access appears appropriately restricted: %d admin account(s) found, all cloud-only", [admin_count]),
+	"details": details,
+} if {
+	evidence_complete
+	count(failure_reasons) == 0
 }
 
-message := sprintf(
-    "Privileged access appears appropriately restricted: %d admin account(s) found, all cloud-only",
-    [input.total_admin_accounts],
-) if {
-    input.total_admin_accounts > 0
-    is_compliant == true
+# 3. Fail: Synced admins present, too many admins configured, or both.
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": concat("; ", failure_reasons),
+	"details": details,
+} if {
+	evidence_complete
+	count(failure_reasons) > 0
 }
-
-message := sprintf(
-    "%d privileged account(s) are synced from on-premises Active Directory and not cloud-only",
-    [count(synced_accounts)],
-) if {
-    input.total_admin_accounts > 0
-    count(synced_accounts) > 0
-}
-
-message := sprintf(
-    "Privileged access appears excessive: %d admin account(s) found, exceeding the threshold of %d",
-    [input.total_admin_accounts, MAX_ADMIN_ACCOUNTS],
-) if {
-    input.total_admin_accounts > 0
-    count(synced_accounts) == 0
-    input.total_admin_accounts > MAX_ADMIN_ACCOUNTS
-}
-
-default message := "Unable to evaluate privileged access: no admin account data available"

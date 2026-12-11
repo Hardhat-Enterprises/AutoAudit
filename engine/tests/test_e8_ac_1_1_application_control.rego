@@ -2,166 +2,163 @@ package essential_eight.asd_essential_eight.v2025.test_e8_ac_1_1
 
 import rego.v1
 
-test_compliant_enforced_and_assigned_tenant_wide if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_ac_1_1.result with input as {
-		"policies_found": 2,
-		"weakest_policy_name": "Workstations-AppLocker-Enforce",
-		"graph_source_type": "legacy_device_configuration",
-		"graph_policy_id": "00000000-1111-2222-3333-444444444444",
-		"configured_enforcement_state": "enforced",
-		"trust_reputation": false,
-		"trust_managed_installer": false,
-		"assignment_scope": "all_devices",
-		"has_exclusions": false,
-		"effective_device_state_verified": false,
-	}
+control := data.essential_eight.asd_essential_eight.v2025.control_e8_ac_1_1
 
-	result.compliant == true
-	result.details.assessment_state == "compliant"
+base_input := {
+	"policies_found": 1,
+	"weakest_policy_name": "Application Control - Workstations",
+	"graph_source_type": "modern_configuration_policy",
+	"graph_policy_id": "pol-1",
+	"configured_enforcement_state": "enforced",
+	"trust_reputation": false,
+	"trust_managed_installer": true,
+	"assignment_scope": "all_devices",
+	"has_exclusions": false,
+	"effective_device_state_verified": false,
+}
+
+with_fields(fields) := object.union(base_input, fields)
+
+# --- passed ---
+
+test_passed_enforced_and_assigned_tenant_wide if {
+	result := control.result with input as base_input
+	result.status == "passed"
+	result.reason == null
+	contains(result.message, "Application Control - Workstations")
 	result.details.deployment_confirmed == true
 }
 
-test_non_compliant_audit_only if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_ac_1_1.result with input as {
-		"policies_found": 1,
-		"weakest_policy_name": "Pilot-AppControl-Audit",
-		"graph_source_type": "modern_configuration_policy",
-		"graph_policy_id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+test_passed_when_reputation_and_managed_installer_both_trusted if {
+	result := control.result with input as with_fields({"trust_reputation": true, "trust_managed_installer": true})
+	result.status == "passed"
+}
+
+# --- failed ---
+
+test_failed_audit_only if {
+	result := control.result with input as with_fields({"configured_enforcement_state": "audit_only"})
+	result.status == "failed"
+	result.reason == null
+	contains(result.message, "not enforced")
+}
+
+test_failed_not_configured_state_with_a_policy_present if {
+	result := control.result with input as with_fields({"configured_enforcement_state": "not_configured"})
+	result.status == "failed"
+}
+
+test_failed_reputation_only_trust if {
+	result := control.result with input as with_fields({"trust_reputation": true, "trust_managed_installer": false})
+	result.status == "failed"
+	contains(result.message, "reputation alone")
+	result.details.reputation_only_trust == true
+}
+
+test_failed_policy_not_assigned if {
+	result := control.result with input as with_fields({"assignment_scope": "none"})
+	result.status == "failed"
+	contains(result.message, "not assigned")
+}
+
+test_failed_lists_every_route_that_applies if {
+	result := control.result with input as with_fields({
 		"configured_enforcement_state": "audit_only",
-		"trust_reputation": false,
-		"trust_managed_installer": true,
-		"assignment_scope": "all_devices",
-		"has_exclusions": false,
-		"effective_device_state_verified": false,
-	}
-
-	# Audit mode records execution but blocks nothing, so it cannot satisfy the
-	# control however widely it is deployed.
-	result.compliant == false
-	result.details.assessment_state == "non_compliant"
-}
-
-test_insufficient_evidence_no_policy_found if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_ac_1_1.result with input as {
-		"policies_found": 0,
-		"weakest_policy_name": null,
-		"graph_source_type": null,
-		"graph_policy_id": null,
-		"configured_enforcement_state": "not_configured",
-		"trust_reputation": false,
-		"trust_managed_installer": false,
 		"assignment_scope": "none",
-		"has_exclusions": false,
-		"effective_device_state_verified": false,
-	}
-
-	# Absence of an Intune policy is not evidence of failure: application control
-	# may be enforced by another mechanism.
-	result.compliant == false
-	result.details.assessment_state == "insufficient_evidence"
-	result.message == "No Intune application control policy detected - application control may be enforced by another mechanism, manual verification required"
+	})
+	result.status == "failed"
+	contains(result.message, "not assigned")
+	contains(result.message, "not enforced")
 }
 
-test_insufficient_evidence_unknown_state if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_ac_1_1.result with input as {
-		"policies_found": 1,
-		"weakest_policy_name": "Workstations-AppControl-CustomXML",
-		"graph_source_type": "modern_configuration_policy",
-		"graph_policy_id": "11111111-2222-3333-4444-555555555555",
-		"configured_enforcement_state": "unknown",
-		"trust_reputation": false,
-		"trust_managed_installer": true,
-		"assignment_scope": "all_devices",
-		"has_exclusions": false,
-		"effective_device_state_verified": false,
-	}
-
-	# A custom-XML policy the collector cannot interpret must not pass and must
-	# not be reported as a confirmed failure.
-	result.compliant == false
-	result.details.assessment_state == "insufficient_evidence"
-}
-
-test_insufficient_evidence_group_scoped_assignment if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_ac_1_1.result with input as {
-		"policies_found": 1,
-		"weakest_policy_name": "Pilot-Ring-AppControl",
-		"graph_source_type": "modern_configuration_policy",
-		"graph_policy_id": "22222222-3333-4444-5555-666666666666",
-		"configured_enforcement_state": "enforced",
-		"trust_reputation": false,
-		"trust_managed_installer": true,
+test_failed_audit_only_takes_priority_over_group_scope if {
+	result := control.result with input as with_fields({
+		"configured_enforcement_state": "audit_only",
 		"assignment_scope": "group_scoped",
-		"has_exclusions": false,
-		"effective_device_state_verified": false,
-	}
+	})
+	result.status == "failed"
+}
 
-	# A correctly enforced policy targeted at a single group may reach only a
-	# pilot fleet. Coverage of the required workstations cannot be established
-	# from configuration, so this must not certify the tenant as compliant.
-	result.compliant == false
-	result.details.assessment_state == "insufficient_evidence"
+# --- needs_review: enforced, but coverage can't be confirmed ---
+
+test_needs_review_group_scoped_assignment if {
+	result := control.result with input as with_fields({"assignment_scope": "group_scoped"})
+	result.status == "indeterminate"
+	result.reason == "needs_review"
+	contains(result.message, "group_scoped")
 	result.details.deployment_confirmed == false
 }
 
-test_insufficient_evidence_assignment_with_exclusions if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_ac_1_1.result with input as {
-		"policies_found": 1,
-		"weakest_policy_name": "AllDevices-AppControl-WithExclusions",
-		"graph_source_type": "modern_configuration_policy",
-		"graph_policy_id": "33333333-4444-5555-6666-777777777777",
-		"configured_enforcement_state": "enforced",
-		"trust_reputation": false,
-		"trust_managed_installer": true,
-		"assignment_scope": "all_devices",
-		"has_exclusions": true,
-		"effective_device_state_verified": false,
-	}
-
-	# A tenant-wide assignment carrying exclusion groups no longer demonstrates
-	# full coverage, since the excluded devices cannot be enumerated here.
-	result.compliant == false
-	result.details.assessment_state == "insufficient_evidence"
-	result.details.has_exclusions == true
+test_needs_review_assignment_with_exclusions if {
+	result := control.result with input as with_fields({"has_exclusions": true})
+	result.status == "indeterminate"
+	result.reason == "needs_review"
 }
 
-test_non_compliant_reputation_only_trust if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_ac_1_1.result with input as {
-		"policies_found": 1,
-		"weakest_policy_name": "Workstations-AppControl-ISG",
-		"graph_source_type": "modern_configuration_policy",
-		"graph_policy_id": "66666666-7777-8888-9999-000000000000",
-		"configured_enforcement_state": "enforced",
-		"trust_reputation": true,
-		"trust_managed_installer": false,
-		"assignment_scope": "all_devices",
-		"has_exclusions": false,
-		"effective_device_state_verified": false,
-	}
-
-	# Enforced and deployed, but trust based on Intelligent Security Graph
-	# reputation alone is not an organisation approved set.
-	result.compliant == false
-	result.details.reputation_only_trust == true
-	result.details.assessment_state == "non_compliant"
+test_needs_review_group_scoped_and_exclusions if {
+	result := control.result with input as with_fields({"assignment_scope": "group_scoped", "has_exclusions": true})
+	result.status == "indeterminate"
+	result.reason == "needs_review"
 }
 
-test_non_compliant_policy_not_assigned if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_ac_1_1.result with input as {
-		"policies_found": 1,
-		"weakest_policy_name": "Workstations-AppLocker-Enforce",
-		"graph_source_type": "legacy_device_configuration",
-		"graph_policy_id": "99999999-8888-7777-6666-555555555555",
-		"configured_enforcement_state": "enforced",
-		"trust_reputation": false,
-		"trust_managed_installer": false,
+# --- evidence_unavailable ---
+
+test_evidence_unavailable_no_policy_found if {
+	result := control.result with input as with_fields({
+		"policies_found": 0,
+		"configured_enforcement_state": "not_configured",
 		"assignment_scope": "none",
-		"has_exclusions": false,
-		"effective_device_state_verified": false,
-	}
+	})
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
 
-	# A correctly configured policy that reaches no device enforces nothing. This
-	# is a confirmed failure rather than missing evidence.
-	result.compliant == false
-	result.details.assessment_state == "non_compliant"
+test_no_policy_found_is_never_a_fail if {
+	# policies_found of 0 with a fail-looking state must still be evidence_unavailable.
+	result := control.result with input as with_fields({
+		"policies_found": 0,
+		"configured_enforcement_state": "audit_only",
+		"assignment_scope": "none",
+	})
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_unknown_enforcement_state if {
+	result := control.result with input as with_fields({"configured_enforcement_state": "unknown"})
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_unknown_assignment_scope if {
+	result := control.result with input as with_fields({"assignment_scope": "unknown"})
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_unknown_beats_fail if {
+	result := control.result with input as with_fields({
+		"configured_enforcement_state": "unknown",
+		"assignment_scope": "none",
+	})
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_when_has_exclusions_missing if {
+	result := control.result with input as object.remove(base_input, ["has_exclusions"])
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_when_policies_found_missing if {
+	result := control.result with input as object.remove(base_input, ["policies_found"])
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_when_input_empty if {
+	result := control.result with input as {}
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 }

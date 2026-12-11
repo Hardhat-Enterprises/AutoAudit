@@ -1,0 +1,20 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.11",
+  "scenario": "Common attachment types filter disabled",
+  "input": {
+    "default_policy": {
+      "Name": "Default",
+      "IsDefault": true,
+      "EnableFileFilter": false,
+      "FileTypes": [],
+      "ZapEnabled": true
+    }
+  },
+  "expected": {
+    "status": "failed",
+    "reason": null
+  }
+}

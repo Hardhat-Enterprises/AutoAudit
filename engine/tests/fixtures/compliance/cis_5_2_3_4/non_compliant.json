@@ -1,0 +1,38 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.3.4",
+  "scenario": "One user is not MFA capable",
+  "input": {
+    "registration_details": [
+      {
+        "id": "user-1",
+        "userPrincipalName": "user1@contoso.com",
+        "isMfaRegistered": true,
+        "isMfaCapable": true
+      },
+      {
+        "id": "user-2",
+        "userPrincipalName": "user2@contoso.com",
+        "isMfaRegistered": true,
+        "isMfaCapable": false
+      },
+      {
+        "id": "user-3",
+        "userPrincipalName": "user3@contoso.com",
+        "isMfaRegistered": true,
+        "isMfaCapable": true
+      }
+    ],
+    "total_users": 3,
+    "mfa_registered_count": 3,
+    "mfa_capable_count": 3,
+    "mfa_not_registered_count": 0,
+    "mfa_registration_percentage": 100.0
+  },
+  "expected": {
+    "status": "failed",
+    "reason": null
+  }
+}

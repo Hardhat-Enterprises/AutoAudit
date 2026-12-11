@@ -1,0 +1,38 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.3.1",
+  "scenario": "Number matching set to Microsoft-managed (default)",
+  "input": {
+    "state": "enabled",
+    "number_matching_state": {
+      "state": "default",
+      "includeTarget": {
+        "targetType": "group",
+        "id": "all_users"
+      },
+      "excludeTarget": {
+        "targetType": "group",
+        "id": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "display_app_information_state": {
+      "state": "enabled"
+    },
+    "display_location_information_state": {
+      "state": "enabled"
+    },
+    "include_targets": [
+      {
+        "targetType": "group",
+        "id": "all_users"
+      }
+    ],
+    "exclude_targets": []
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "needs_review"
+  }
+}

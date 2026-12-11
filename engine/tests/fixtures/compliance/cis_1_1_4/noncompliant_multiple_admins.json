@@ -27,6 +27,7 @@
     ]
   },
   "expected": {
-    "compliant": false
+    "status": "failed",
+    "reason": null
   }
 }

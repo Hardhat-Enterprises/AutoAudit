@@ -2,97 +2,97 @@ package essential_eight.asd_essential_eight.v2025.test_e8_priv_1_1
 
 import rego.v1
 
-test_compliant_cloud_only_within_threshold if {
-    result := data.essential_eight.asd_essential_eight.v2025.control_e8_priv_1_1.result with input as {
-        "admin_accounts": [
-            {"id": "u1", "userPrincipalName": "admin1@contoso.com", "displayName": "Admin One", "on_premises_sync_enabled": false, "admin_roles": ["Global Administrator"]},
-            {"id": "u2", "userPrincipalName": "admin2@contoso.com", "displayName": "Admin Two", "on_premises_sync_enabled": false, "admin_roles": ["Security Administrator"]},
-        ],
-        "total_admin_accounts": 2,
-        "cloud_only_admin_count": 2,
-        "synced_admin_count": 0,
-    }
-    result.compliant == true
-    result.details.synced_admin_count == 0
-    result.details.threshold_exceeded == false
+admin(i, synced) := {
+	"id": sprintf("u%d", [i]),
+	"userPrincipalName": sprintf("a%d@contoso.com", [i]),
+	"displayName": sprintf("Admin %d", [i]),
+	"on_premises_sync_enabled": synced,
+	"admin_roles": ["Global Administrator"],
 }
 
-test_non_compliant_zero_admin_accounts if {
-    result := data.essential_eight.asd_essential_eight.v2025.control_e8_priv_1_1.result with input as {
-        "admin_accounts": [],
-        "total_admin_accounts": 0,
-        "cloud_only_admin_count": 0,
-        "synced_admin_count": 0,
-    }
-    result.compliant == false
-    result.message == "No admin accounts detected - check collector permissions"
+cloud_admins(n) := [admin(i, false) | some i in numbers.range(1, n)]
+
+res(input_data) := r if {
+	r := data.essential_eight.asd_essential_eight.v2025.control_e8_priv_1_1.result with input as input_data
 }
 
-test_non_compliant_synced_account if {
-    result := data.essential_eight.asd_essential_eight.v2025.control_e8_priv_1_1.result with input as {
-        "admin_accounts": [
-            {"id": "u1", "userPrincipalName": "admin1@contoso.com", "displayName": "Admin One", "on_premises_sync_enabled": false, "admin_roles": ["Global Administrator"]},
-            {"id": "u2", "userPrincipalName": "synced@contoso.com", "displayName": "Synced Admin", "on_premises_sync_enabled": true, "admin_roles": ["Exchange Administrator"]},
-        ],
-        "total_admin_accounts": 2,
-        "cloud_only_admin_count": 1,
-        "synced_admin_count": 1,
-    }
-    result.compliant == false
-    result.details.synced_admin_count == 1
-    "synced@contoso.com" in result.details.synced_accounts
+test_passed_cloud_only_within_threshold if {
+	r := res({"admin_accounts": cloud_admins(2)})
+	r.status == "passed"
+	r.reason == null
+	r.details.synced_admin_count == 0
+	r.details.threshold_exceeded == false
 }
 
-test_non_compliant_threshold_exceeded if {
-    result := data.essential_eight.asd_essential_eight.v2025.control_e8_priv_1_1.result with input as {
-        "admin_accounts": [
-            {"id": "u1", "userPrincipalName": "a1@contoso.com", "displayName": "Admin 1", "on_premises_sync_enabled": false, "admin_roles": ["Global Administrator"]},
-            {"id": "u2", "userPrincipalName": "a2@contoso.com", "displayName": "Admin 2", "on_premises_sync_enabled": false, "admin_roles": ["Security Administrator"]},
-            {"id": "u3", "userPrincipalName": "a3@contoso.com", "displayName": "Admin 3", "on_premises_sync_enabled": false, "admin_roles": ["Exchange Administrator"]},
-            {"id": "u4", "userPrincipalName": "a4@contoso.com", "displayName": "Admin 4", "on_premises_sync_enabled": false, "admin_roles": ["SharePoint Administrator"]},
-            {"id": "u5", "userPrincipalName": "a5@contoso.com", "displayName": "Admin 5", "on_premises_sync_enabled": false, "admin_roles": ["User Administrator"]},
-            {"id": "u6", "userPrincipalName": "a6@contoso.com", "displayName": "Admin 6", "on_premises_sync_enabled": false, "admin_roles": ["Compliance Administrator"]},
-        ],
-        "total_admin_accounts": 6,
-        "cloud_only_admin_count": 6,
-        "synced_admin_count": 0,
-    }
-    result.compliant == false
-    result.details.threshold_exceeded == true
+test_passed_at_threshold if {
+	r := res({"admin_accounts": cloud_admins(5)})
+	r.status == "passed"
+	r.details.threshold_exceeded == false
 }
 
-test_compliant_at_threshold if {
-    result := data.essential_eight.asd_essential_eight.v2025.control_e8_priv_1_1.result with input as {
-        "admin_accounts": [
-            {"id": "u1", "userPrincipalName": "a1@contoso.com", "displayName": "Admin 1", "on_premises_sync_enabled": false, "admin_roles": ["Global Administrator"]},
-            {"id": "u2", "userPrincipalName": "a2@contoso.com", "displayName": "Admin 2", "on_premises_sync_enabled": false, "admin_roles": ["Security Administrator"]},
-            {"id": "u3", "userPrincipalName": "a3@contoso.com", "displayName": "Admin 3", "on_premises_sync_enabled": false, "admin_roles": ["Exchange Administrator"]},
-            {"id": "u4", "userPrincipalName": "a4@contoso.com", "displayName": "Admin 4", "on_premises_sync_enabled": false, "admin_roles": ["SharePoint Administrator"]},
-            {"id": "u5", "userPrincipalName": "a5@contoso.com", "displayName": "Admin 5", "on_premises_sync_enabled": false, "admin_roles": ["User Administrator"]},
-        ],
-        "total_admin_accounts": 5,
-        "cloud_only_admin_count": 5,
-        "synced_admin_count": 0,
-    }
-    result.compliant == true
-    result.details.threshold_exceeded == false
+test_passed_without_collector_summary_counts if {
+	# Result must not depend on total_admin_accounts and the other summary keys.
+	r := res({"admin_accounts": cloud_admins(2)})
+	r.status == "passed"
+	r.details.total_admin_accounts == 2
 }
 
-test_result_details_structure if {
-    result := data.essential_eight.asd_essential_eight.v2025.control_e8_priv_1_1.result with input as {
-        "admin_accounts": [
-            {"id": "u1", "userPrincipalName": "admin@contoso.com", "displayName": "Admin", "on_premises_sync_enabled": false, "admin_roles": ["Global Administrator"]},
-        ],
-        "total_admin_accounts": 1,
-        "cloud_only_admin_count": 1,
-        "synced_admin_count": 0,
-    }
-    _ = result.compliant
-    _ = result.message
-    _ = result.details.total_admin_accounts
-    _ = result.details.cloud_only_admin_count
-    _ = result.details.synced_admin_count
-    _ = result.details.synced_accounts
-    _ = result.details.threshold
-    _ = result.details.threshold_exceeded
+test_failed_synced_account if {
+	r := res({"admin_accounts": [admin(1, false), admin(2, true)]})
+	r.status == "failed"
+	r.details.synced_admin_count == 1
+	"a2@contoso.com" in r.details.synced_accounts
+	r.details.threshold_exceeded == false
+}
+
+test_failed_threshold_exceeded if {
+	r := res({"admin_accounts": cloud_admins(6)})
+	r.status == "failed"
+	r.details.threshold_exceeded == true
+	r.details.synced_admin_count == 0
+}
+
+test_failed_synced_and_threshold_exceeded if {
+	r := res({"admin_accounts": array.concat([admin(1, true)], [admin(i, false) | some i in numbers.range(2, 6)])})
+	r.status == "failed"
+	r.details.synced_admin_count == 1
+	r.details.threshold_exceeded == true
+	contains(r.message, "synced from on-premises")
+	contains(r.message, "exceeding the threshold")
+}
+
+test_indeterminate_zero_admins if {
+	r := res({"admin_accounts": []})
+	r.status == "indeterminate"
+	r.reason == "evidence_unavailable"
+}
+
+test_indeterminate_missing_admin_accounts if {
+	r := res({})
+	r.status == "indeterminate"
+	r.reason == "evidence_unavailable"
+}
+
+test_indeterminate_admin_accounts_not_a_list if {
+	r := res({"admin_accounts": "not-a-list"})
+	r.status == "indeterminate"
+	r.reason == "evidence_unavailable"
+}
+
+test_indeterminate_flag_null if {
+	r := res({"admin_accounts": [object.union(admin(1, false), {"on_premises_sync_enabled": null})]})
+	r.status == "indeterminate"
+	r.reason == "evidence_unavailable"
+}
+
+test_indeterminate_flag_missing if {
+	r := res({"admin_accounts": [{"id": "u1", "userPrincipalName": "a1@contoso.com"}]})
+	r.status == "indeterminate"
+	r.reason == "evidence_unavailable"
+}
+
+test_indeterminate_flag_not_boolean if {
+	r := res({"admin_accounts": [object.union(admin(1, false), {"on_premises_sync_enabled": "true"})]})
+	r.status == "indeterminate"
+	r.reason == "evidence_unavailable"
 }

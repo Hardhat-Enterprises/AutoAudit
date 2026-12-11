@@ -3,8 +3,9 @@
 # description: |
 #   The Common Attachment Types Filter lets a user block known and custom malicious file types
 #   from being attached to emails. The policy provided by Microsoft covers 53 extensions
-#   and an additional custom list of extensions can be defined.
-#  
+#   and an additional custom list of extensions can be defined. CIS passes a policy that
+#   covers at least 90% of the 184 listed extensions, allowing for documented exceptions.
+#
 # related_resources:
 # - ref: https://www.cisecurity.org/benchmark/microsoft_365
 #   description: CIS Microsoft 365 Foundations Benchmark
@@ -22,7 +23,12 @@ package cis.microsoft_365_foundations.v6_0_0.control_2_1_11
 
 import rego.v1
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {
+    "compliant": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
 
 attach_exts := [
     "7z","a3x","ace","ade","adp","ani","app","appinstaller","applescript","application",
@@ -42,40 +48,106 @@ attach_exts := [
     "xnk","xps","xsl","xz","z"
 ]
 
+# At least 90% adoption of the extension list is required by CIS to pass
 passing_value := 0.9
 
+max_missing := floor(count(attach_exts) * (1 - passing_value))
+
 policy := object.get(input, "default_policy", null)
-has_policy := policy != null
 
-enable_file_filter := object.get(policy, "EnableFileFilter", object.get(input, "enable_file_filter", null))
-file_types := object.get(policy, "FileTypes", object.get(input, "file_types", []))
+enable_file_filter := object.get(policy, "EnableFileFilter", null)
 
-missing := [ext | ext := attach_exts[_]; not ext in file_types]
-fail_threshold := count(attach_exts) * (1 - passing_value)
-coverage_ok := count(missing) <= fail_threshold
+file_types := object.get(policy, "FileTypes", null)
 
-compliant := true if {
-    has_policy
-    enable_file_filter == true
-    coverage_ok
-} else := false if { true }
-
-result := {
-    "compliant": compliant,
-    "message": generate_message(compliant, has_policy),
-    "affected_resources": generate_affected_resources(compliant, has_policy),
-    "details": {
-        "EnableFileFilter": enable_file_filter,
-        "missing_count": count(missing),
-        "missing_extensions": missing,
-        "passing_threshold": passing_value,
-        "known_extensions_count": count(attach_exts)
-    }
+# Enough evidence to decide passed, failed, or needs review
+evidence_complete if {
+    is_object(policy)
+    is_boolean(enable_file_filter)
+    is_array(file_types)
 }
 
-generate_message(true, _) := "Comprehensive attachment filtering is applied and covers the expected set of extensions."
-generate_message(false, false) := "No malware filter policy (default_policy) was found to evaluate attachment filtering."
-generate_message(false, true) := "Comprehensive attachment filtering is not applied or does not cover enough extensions."
+evidence_problem := "No default malware filter policy (default_policy) was returned" if {
+	not is_object(policy)
+} else := "default_policy.EnableFileFilter is not true or false" if {
+	not is_boolean(enable_file_filter)
+} else := "default_policy.FileTypes is not a list"
 
-generate_affected_resources(true, _) := []
-generate_affected_resources(false, _) := ["MalwareFilterPolicy"]
+# Exchange and the CIS script compare extensions case-insensitively
+configured := {lower(t) | some t in file_types; is_string(t)}
+
+missing := [ext | some ext in attach_exts; not lower(ext) in configured]
+
+details := {
+	"EnableFileFilter": enable_file_filter,
+	"known_extensions_count": count(attach_exts),
+	"missing_count": count(missing),
+	"missing_extensions": missing,
+	"max_missing_allowed": max_missing,
+	"passing_threshold": passing_value,
+}
+
+# 1. evidence_unavailable - not enough evidence to decide
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": evidence_problem,
+	"affected_resources": [],
+	"details": {},
+} if {
+	not evidence_complete
+}
+
+# 2. fail - common attachment types filter is off
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": "The common attachment types filter (EnableFileFilter) is not enabled.",
+	"affected_resources": ["MalwareFilterPolicy"],
+	"details": details,
+} if {
+	evidence_complete
+	enable_file_filter == false
+}
+
+# 3. fail - filter is on but covers too few of the recommended extensions
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": sprintf(
+		"Attachment filtering misses %d of %d recommended extensions (at most %d may be missing).",
+		[count(missing), count(attach_exts), max_missing],
+	),
+	"affected_resources": ["MalwareFilterPolicy"],
+	"details": details,
+} if {
+	evidence_complete
+	enable_file_filter == true
+	count(missing) > max_missing
+}
+
+# 4. pass - filter on and nothing missing
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": "Comprehensive attachment filtering is applied and covers all recommended extensions.",
+	"affected_resources": [],
+	"details": details,
+} if {
+	evidence_complete
+	enable_file_filter == true
+	count(missing) == 0
+}
+
+# 5. needs_review - filter is on, between 90-99% adoption: a person confirms any exceptions are documented
+result := {
+	"status": "indeterminate",
+	"reason": "needs_review",
+	"message": sprintf("%d of %d recommended extensions are not blocked; confirm these are documented exceptions.", [count(missing), count(attach_exts)]),
+	"affected_resources": ["MalwareFilterPolicy"],
+	"details": details,
+} if {
+	evidence_complete
+	enable_file_filter == true
+	count(missing) > 0
+	count(missing) <= max_missing
+}

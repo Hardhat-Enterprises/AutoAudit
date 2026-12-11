@@ -3,7 +3,9 @@
 # description: |
 #   Administrative accounts should use licenses that avoid broad user-application workloads
 #   such as Exchange Online, Microsoft Teams, or Office desktop suites where identity-only
-#   SKUs are sufficient.
+#   SKUs are sufficient. CIS accepts an administrative account that is elevated through PIM;
+#   the collector can't distinguish PIM-activated from permament assignments yet, so a failed
+#   result carries a note for the reviewer.
 # related_resources:
 # - ref: https://www.cisecurity.org/benchmark/microsoft_365
 #   description: CIS Microsoft 365 Foundations Benchmark
@@ -23,53 +25,99 @@ package cis.microsoft_365_foundations.v6_0_0.control_1_1_4
 import rego.v1
 
 default result := {
-    "compliant": false,
-    "message": "Evaluation failed: unable to retrieve administrative license data",
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
     "details": {},
 }
 
-# Checks that the tenant has at least one administrator to assess - no missing keys or empty lists
-evidence_available if {
-    is_array(input.admin_accounts)
-    count(input.admin_accounts) > 0
-}
+pim_note := "The CIS benchmark accepts PIM-activated accounts; confirm these are not permanent assignments."
 
-# Main evaluation rule
-result := output if {
-    evidence_available
-    admin_accounts := input.admin_accounts
-    violating := [a |
-        some a in admin_accounts
-        object.get(a, "uses_reduced_license_footprint", false) == false
-    ]
+# Checks whether admin_accounts as returned by the collector is both present and an array
+admins := input.admin_accounts if is_array(input.admin_accounts)
 
-    compliant := count(violating) == 0
-    msg := build_message(admin_accounts, violating)
-    affected := [a.userPrincipalName |
-        some a in violating
-        a.userPrincipalName != null
-    ]
+# Default value in case admins array is missing/empty
+default admin_count := 0
 
-    output := {
-        "compliant": compliant,
-        "message": msg,
-        "affected_resources": affected,
-        "details": {
-            "total_admin_accounts": count(admin_accounts),
-            "violating_admin_count": count(violating),
-            "violations": [{"userPrincipalName": a.userPrincipalName, "displayName": a.displayName, "high_footprint_service_plans_enabled": object.get(a, "high_footprint_service_plans_enabled", []), "sku_part_numbers": object.get(a, "sku_part_numbers", [])} |
-                some a in violating
-            ],
-        },
+admin_count := count(admins)
+admins_present if admin_count > 0
+
+# Each admin needs the uses_reduced_license_footprint flag set to true or false
+all_flags_usable if {
+    every a in admins {
+        is_boolean(object.get(a, "uses_reduced_license_footprint", null))
     }
 }
 
-build_message(all_admins, violating) := msg if {
-    count(violating) == 0
-    msg := sprintf("All %d administrative account(s) use reduced license footprints", [count(all_admins)])
+# Enough evidence to determine a pass or fail result
+evidence_complete if {
+    admins_present
+    all_flags_usable
 }
 
-build_message(all_admins, violating) := msg if {
+evidence_problem := "No administrative accounts were returned for assessment" if {
+    not admins_present
+} else := "One or more administrative accounts has no useable uses_reduced_license_footprint value"
+
+# Determine admins with a high-footprint license enabled
+violating := [ a |
+    some a in admins
+    object.get(a, "uses_reduced_license_footprint", null) == false
+]
+
+#1. Not enough evidence to decide a pass or fail
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": evidence_problem,
+    "details": {"evidence_complete": false}
+} if {
+    not evidence_complete
+}
+
+# 2. Every admin has no license or an approved identity-only one
+result := {
+    "status": "passed",
+    "reason": null,
+    "message": sprintf("All %d administrative account(s) use reduced license footprints", [admin_count]),
+    "affected_resources": [],
+    "details": {
+        "total_admin_accounts": admin_count,
+        "violating_admin_count": 0,
+    },
+} if {
+    evidence_complete
+    count(violating) == 0
+}
+
+# 3. At least one admin has a high-footprint license enabled
+result := {
+    "status": "failed",
+    "reason": null,
+	"message": sprintf(
+		"%d of %d administrative account(s) have high-footprint application licenses enabled. %s",
+		[count(violating), admin_count, pim_note],
+	),
+    "affected_resources": [upn |
+        some a in violating
+        upn := object.get(a, "userPrincipalName", null)
+        upn != null
+    ],
+    "details": {
+        "total_admin_accounts": admin_count,
+        "violating_admin_count": count(violating),
+        "note": pim_note,
+        "violations": [{
+            "userPrincipalName": object.get(a, "userPrincipalName", null),
+            "displayName": object.get(a, "displayName", null),
+            "admin_roles": object.get(a, "admin_roles", []),
+            "high_footprint_service_plans_enabled": object.get(a, "high_footprint_service_plans_enabled", []),
+            "sku_part_numbers": object.get(a, "sku_part_numbers", []),
+        } |
+        some a in violating
+        ],
+    },
+} if {
+    evidence_complete
     count(violating) > 0
-    msg := sprintf("%d of %d administrative account(s) have high-footprint application licenses enabled", [count(violating), count(all_admins)])
 }
