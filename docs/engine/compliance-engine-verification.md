@@ -1,4 +1,4 @@
-# Compliance Engine Verification Framework
+﻿# Compliance Engine Verification Framework
 
 ## Overview
 
@@ -436,9 +436,9 @@ verification.
 At the time of writing, the framework reports:
 
 ```text
-Ready automated controls:   79
-Behaviour-tested controls:   3
-Behavioural coverage:        3.8%
+Ready automated controls:   104
+Behaviour-tested controls:   48
+Behavioural coverage:        46.2%
 ```
 
 Current behaviour-tested controls are:
@@ -475,6 +475,32 @@ group expansion failed            → indeterminate (evidence unavailable)
 The v3.1.0 policy keeps its `compliant` result: a group expansion error is
 non-compliant, and `error: null` is ignored.
 
+### CIS 1.1.4 — Ensure administrative accounts uses licenses with a reduced application footprint
+
+The policy passes when all administrators are using a reduced license footprint.
+
+Current fixtures verify:
+
+```text
+admin with reduced footprint license     → passed
+admin with high footprint licenses       → failed
+multiple admins, one with high footprint → failed
+zero admins detected                     → indeterminate (evidence_unavailable)
+missing admin_accounts key               → indeterminate (evidence_unavailable)
+admin_acocunts is null                   → indeterminate (evidence_unavailable)
+```
+
+### CIS 1.2.1 — Ensure that only organizationally managed/approved public groups exist
+
+The policy passes when no public groups exist, and requires review when public groups exist so that a person can determine if they are organizationally managed. This policy has no fail case.
+
+Current fixtures verify:
+
+```text
+public groups list is empty      → passed
+public groups list is not empty  → indeterminate (needs_review)
+public_groups key is missing     → indeterminate (evidence_unavailable)
+```
 ### CIS 1.3.7 — Third-party storage restricted in Microsoft 365 on the web
 
 The policy passes when the Third Party Storage Services service principal
@@ -563,6 +589,21 @@ no ruf tag                           → failed
 more than one DMARC record           → failed
 lookup failed                        → indeterminate (evidence unavailable)
 ```
+### CIS 2.1.11 — Ensure comprehensive attachment filtering is applied
+
+To pass, the filter must be enabled with all recommended file types blocked. A policy that covers at least 90% of the listed extensions is acceptable if there are documented exceptions, so this scenario requires review.
+
+Current fixtures verify:
+
+```text
+filter enabled and all recommended file types blocked   → passed
+filter disabled                                         → failed
+filter enabled with less than 90% of file types blocked → failed
+filter enabled with 90% of file types blocked           → indeterminate (needs_review)
+no default policy returned                              → indeterminate (evidence_unavailable)
+FileTypes is not a list                                 → indeterminate (evidence_unavailable)
+EnableFileFilter is null                                → indeterminate (evidence_unavailable)
+```
 
 ### CIS 2.1.12 — Connection filter IP allow list not used
 
@@ -591,7 +632,23 @@ custom policy allows a domain               → failed
 one policy allows a domain, another unread  → failed
 no policies                                 → indeterminate (evidence unavailable)
 ```
+### CIS 2.4.2 — Priority accounts have 'Strict protection' enabled
+Ensure the built-in Strict Preset Security Policy is enabled and scoped to specific recipients (accounts/groups) for both Defender for Office 365 (ATP) and Exchange Online Protection (EOP). The engine can confirm both rules exist, are enabled and cover the same recipients.
 
+It can't confirm those recipients are the organisation's priority accounts, so a correctly configured tenant returns indeterminate (needs_review) rather than passed.
+
+Current fixtures verify:
+
+```text
+both rules enabled and scoped to same group      → indeterminate (needs_review)
+both rules enabled and scoped to same recipients → indeterminate (needs_review)
+a rule is disabled                               → failed
+one or both rules are missing                    → failed
+rules are enabled but not scoped                 → failed
+rules are scoped to different recipients         → failed
+a found rule has no state                        → indeterminate (evidence_unavailable)
+found is not true or false                       → indeterminate (evidence_unavailable)
+```
 ### CIS 2.4.4 — Zero-hour auto purge for Teams
 
 The policy reads the collector's zap_enabled flag.
@@ -654,16 +711,42 @@ MFA OR compliant device                 → failed
 break-glass account excluded            → indeterminate (needs review)
 no data                                 → indeterminate (evidence unavailable)
 ```
+### CIS 5.2.2.9 — Managed devices required for authentication
 
-### CIS 5.2.3.1 — MFA fatigue protection
-
-The policy checks whether Microsoft Authenticator number matching is enabled.
+To pass, at least one enabled Conditional Access policy must require a managed (compliant) device as a grant control for all users across all cloud applications, with no exceptions.
 
 Current fixtures verify:
 
 ```text
-number matching enabled  → compliant
-number matching disabled → non-compliant
+at least one qualifying policy with no exclusions             → passed
+no policies require a compliant device for all users and apps → failed
+at least one qualifying policy with exclusions                → indeterminate (needs_review)
+includeUsers isn't an array                                   → indeterminate (evidence_unavailable)
+```
+### CIS 5.2.2.12 — Ensure device code sign-in flow is blocked
+
+To pass, at least one enabled Conditional Access policy must block device code sign-in flow with no exceptions.
+
+Current fixtures verify:
+
+```text
+an enabled CA policy blocks device code flow → passed
+disabled CA policy                           → failed
+CA policy is enabled with exceptions         → indeterminate (needs_review)
+includeApplications isn't a list             → indeterminate (evidence_unavailable)
+```
+### CIS 5.2.3.1 — MFA fatigue protection
+
+The policy checks whether Microsoft Authenticator number matching is enabled, to protect against MFA fatigue.
+
+Current fixtures verify:
+
+```text
+number matching enabled with no exclusions  → passed
+number matching disabled                    → failed
+number matching enabled with exclusions     → indeterminate (needs_review)
+number matching set to Microsoft-managed    → indeterminate (needs_review)
+number_matching_state.state is missing      → indeterminate (evidence_unavailable)
 ```
 
 ### CIS 5.2.3.2 — Custom banned passwords
@@ -696,6 +779,81 @@ check missing, Audit       → failed
 no settings object         → failed
 no data                    → indeterminate (evidence unavailable)
 ```
+### 5.2.3.4 — All member users are 'MFA capable'
+
+To pass, all members must have registered MFA methods. Sync accounts without MFA methods should be checked to see if they are exempt.
+
+Current fixtures verify:
+
+```text
+every user is MFA capable           → passed
+one or more user is not MFA capable → failed
+a sync account is not MFA capable   → indeterminate (needs_review)
+registration details is empty       → indeterminate (evidence_unavailable)
+```
+### 5.2.3.6 — System-preferred MFA is enabled
+
+To pass, system-preferred MFA should be enabled for everyone with no exceptions.
+
+Current fixtures verify:
+
+```text
+MFA enabled with no excluded groups          → passed
+MFA disabled                                 → failed
+MFA enabled with one excluded group          → indeterminate (needs_review)
+MFA set to Microsoft-managed                 → indeterminate (needs_review)
+systemCredentialPreferences.state is missing → indeterminate (evidence_unavailable)
+```
+### CIS 6.1.3 — Audit Bypass is not enabled on mailboxes
+
+Audit bypass should be disabled on all accounts. A documented exception is required to enable this setting, so this control cannot fail.
+
+Current fixtures verify:
+
+```text
+no accounts have bypass enabled → passed
+one account has bypass enabled → indeterminate (needs_review)
+accounts_with_bypass_enabled is not a list → indeterminate (evidence_unavailable)
+bypass counts do not match → indeterminate (evidence_unavailable)
+```
+### CIS 6.2.1 Block or disable mail forwarding
+
+All forms of mail forwarding should be blocked or disabled. To pass, auto-forwarding should be off on all outbound spam filter policies, and there should be no whitelist or forwarding rules.
+
+Current fixtures verify:
+
+```text
+auto-forwarding always off, no forwarding or whitelist rules → passed
+whitelist rules enabled                                      → failed
+auto-forwarding on                                           → failed
+forwarding rules enabled                                     → indeterminate (needs_review)
+a non-default policy has auto-forwarding on                  → indeterminate (needs_review)
+forwarding_rules is not a list                               → indeterminate (evidence_unavailable)
+```
+### CIS 6.2.3 — External sender tagging
+
+External sender tagging should be enabled in Outlook settings, with an empty allow list or approved exceptions.
+
+Current fixtures verify:
+
+```text
+tagging enabled with empty allow list    → passed
+tagging disabled                         → failed
+tagging enabled with items in allow list → indeterminate (needs_review)
+AllowList is not a list                  → indeterminate (evidence_unavailable)
+```
+### CIS 6.5.2 — MailTips enabled for end users
+
+MailTips should be enabled for all end users, with the large audience threshold within the recommended limit of 25.
+
+Current fixtures verify:
+
+```text
+all tips enabled and threshold <= 25 → passed
+one tip type disabled                → failed
+all tips enabled and threshold > 25  → indeterminate (needs_review)
+threshold is not a number            → indeterminate (evidence_unavailable)
+```
 
 ### CIS 6.5.3 — Additional storage providers restricted in OWA
 
@@ -710,12 +868,10 @@ one allows storage, another missing setting → failed
 policy missing setting                      → indeterminate (evidence unavailable)
 no policies                                 → indeterminate (evidence unavailable)
 ```
-
 ### CIS 7.2.8 — External sharing restricted by security group
 
 The policy passes only when external sharing is disabled tenant-wide. When
-security groups are set, their membership needs a person to review, so the
-policy fails until AutoAudit has an outcome for that.
+security groups are set, their membership needs a person to review.
 
 CIS rates this control Manual, so these fixtures run but are not counted in
 behavioural coverage.
@@ -723,11 +879,11 @@ behavioural coverage.
 Current fixtures verify:
 
 ```text
-external sharing disabled          → compliant
-sharing enabled, no groups set     → non-compliant
-sharing enabled, blank group entry → non-compliant
-sharing enabled, groups set        → non-compliant
-allow list missing                 → non-compliant
+external sharing disabled          → passed
+sharing enabled, no groups set     → failed
+sharing enabled, blank group entry → indeterminate (evidence_unavailable)
+sharing enabled, groups set        → indeterminate (needs_review)
+allow list missing                 → indeterminate (evidence_unavailable)
 ```
 
 ### CIS 7.2.9 — Guest access expires
@@ -759,17 +915,108 @@ reauthentication off      → failed
 366 days                  → indeterminate (evidence unavailable)
 no data                   → indeterminate (evidence unavailable)
 ```
+### Essential Eight E8-AC-1.1 — Application Control deployed and enforced
 
-### Essential Eight E8-MFA-2.1 — MFA enforcement
-
-The policy checks whether qualifying Conditional Access policies enforce MFA for
-privileged users or all users across Microsoft 365 services.
+Passes when application control is enforced by at least one policy and is enforced tenant-wide.
 
 Current fixtures verify:
 
 ```text
-qualifying MFA policy present → compliant
-no MFA policies present       → non-compliant
+policy enforced and assigned with no exclusions → passed
+policy enforced and assigned with no exclusions → indeterminate (needs_review)
+policy exists but is not enforced               → failed
+policy exists but is not assigned               → failed
+policy trusts on reputation alone               → failed
+assignment scope is unknown                     → indeterminate (evidence_unavailable)
+```
+### Essential Eight E8-BAK-1.1 — Regular backups
+
+Passes when Exchange, SharePoint, and OneDrive for Business are covered
+by an active protection policy, each has produced a restore point within the last 24 hours, at least one restore session has been recorded within the last 12 months, and membership in the three backup admin roles is limited to an appropriate set of users (five or less).
+
+There is no fail outcome: a missing backup check or too many backup admins needs a person to judge.
+
+Current fixtures verify:
+
+```text
+active protection, recent restore point, completed restore session, and 3 backup admins             → passed
+no active protection policy for OneDrive                                                            → indeterminate (needs_review)
+six backup admins                                                                                   → indeterminate (needs_review)
+protection_policies is not a list                                                                   → indeterminate (evidence_unavailable)
+```
+### Essential Eight E8-MAC-1.1 — Macros disabled
+
+Passes when the VBA Macro Notification Setting is disabling macros across Word, Excel and PowerPoint, across all devices and users.
+
+Current fixtures verify:
+
+```text
+macros disabled across all apps and devices → passed
+macros disabled with exclusions             → indeterminate (needs_review)
+macros disabled for groups only             → indeterminate (needs_review)
+macros enabled                              → failed
+VBA macro policy switched off for one app   → failed
+macros disabled, with no assignments        → failed
+VBA macro settings missing for one app      → indeterminate (evidence_unavailable)
+```
+### Essential Eight E8-MAC-1.2 — Internet macros blocked
+
+Passes when "Block macros from running in Office files from the Internet" setting is enabled across Word, Excel and PowerPoint, across all devices and users.
+
+Current fixtures verify:
+
+```text
+internet macros blocked across all apps and devices → passed
+macros blocked with exclusions                      → indeterminate (needs_review)
+macros blocked for groups only                      → indeterminate (needs_review)
+macros enabled                                      → failed
+macros blocked, with no assignments                 → failed
+internet macros settings missing for one app        → indeterminate (evidence_unavailable)
+```
+### Essential Eight E8-MAC-1.3 — AMSI scanning for Office macros
+
+Passes when AMSI macro scanning is enabled for Microsoft Office Macros, across all devices and users.
+
+Current fixtures verify:
+
+```text
+AMSI scanning enabled across all apps and devices → passed
+AMSI scanning enabled with exclusions             → indeterminate (needs_review)
+AMSI scanning enabled for groups only             → indeterminate (needs_review)
+macros enabled                                    → failed
+AMSI macro scanning is disabled                   → failed
+AMSI macro scanning enabled, with no assignments  → failed
+children array is missing from settings           → indeterminate (evidence_unavailable)
+```
+### Essential Eight E8-MAC-3.1 — Signed macros only
+
+Passes when the VBA Macro Notification Setting is set to "Disable all except digitally signed macros" across Word, Excel and PowerPoint, across all devices and users.
+
+Current fixtures verify:
+
+```text
+VBA policy set to signed macros only across all apps and devices → passed
+VBA policy set to signed macros only with exclusions             → indeterminate (needs_review)
+VBA policy set to signed macros only for groups only             → indeterminate (needs_review)
+macros enabled                                                   → failed
+VBA policy set to signed macros only, with no assignments        → failed
+VBA policy switched off for one app                              → failed
+VBA policy settings missing for one app                          → indeterminate (evidence_unavailable)
+```
+
+### Essential Eight E8-MFA-2.1 — MFA enforcement
+
+The policy checks whether qualifying Conditional Access policies enforce MFA for privileged users or all users across Microsoft 365 services.
+
+Current fixtures verify:
+
+```text
+MFA enforced for all users and apps                  → passed
+MFA policy does not cover all apps                   → failed
+MFA enforced for all users and apps, with exclusions → indeterminate (needs_review)
+MFA enforced for all apps and some users             → indeterminate (needs_review)
+missing policies list                                → indeterminate (evidence_unavailable)
+missing targets_all_apps value                       → indeterminate (evidence_unavailable)
 ```
 
 ### Essential Eight E8-POS-1.1 — OS patches within timeframe
@@ -785,6 +1032,20 @@ a ring takes 15 days          → failed
 a ring sets no deadline       → failed
 a ring has no pause flag      → indeterminate (evidence unavailable)
 no update profile             → indeterminate (evidence unavailable)
+```
+### Essential Eight E8-PRIV-1.1 — Restrict admin privileges
+
+Passes when there are 1-5 cloud-only administrators, ensuring that administrative privileges are restricted to an appropriate set of users.
+
+Current fixtures verify:
+
+```text
+two cloud-only admins → passed
+six synced admins     → failed
+one synced admin      → failed
+six cloud-only admins → failed
+missing admins        → indeterminate (evidence_unavailable)
+missing sync flag     → indeterminate (evidence_unavailable)
 ```
 
 ---
@@ -984,30 +1245,30 @@ identified.
 
 The framework was built around the following principles:
 
-1. **Policy-agnostic execution**  
+1. **Policy-agnostic execution**
    The runner should not contain control-specific policy paths or queries.
 
-2. **Metadata-driven discovery**  
+2. **Metadata-driven discovery**
    Existing AutoAudit metadata should remain the source of truth for locating
    policies.
 
-3. **Version-aware identity**  
+3. **Version-aware identity**
    Controls are identified by framework, benchmark, version, and control ID
    rather than control ID alone.
 
-4. **Fixture-driven extensibility**  
+4. **Fixture-driven extensibility**
    Adding verification for a new control should normally require only new
    fixture data.
 
-5. **Real policy execution**  
+5. **Real policy execution**
    Tests execute the actual Rego policy through OPA instead of recreating policy
    logic in Python.
 
-6. **Separation of structure and behaviour**  
+6. **Separation of structure and behaviour**
    Existing wiring tests remain responsible for structural consistency, while
    this framework validates behavioural correctness.
 
-7. **CI-enforceable failures**  
+7. **CI-enforceable failures**
    Verification failures must produce a non-zero exit code so policy regressions
    can be blocked in CI.
 
