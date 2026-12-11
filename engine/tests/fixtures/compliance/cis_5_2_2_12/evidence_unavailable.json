@@ -1,0 +1,35 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.2.12",
+  "scenario": "includeApplications isn't a list, so the policy is present is not useable",
+  "input": {
+    "policies": [
+      {
+        "id": "22222222-2222-2222-2222-222222222222",
+        "displayName": "Block device code flow",
+        "state": "enabled",
+        "conditions": {
+          "authenticationFlows": {
+            "transferMethods": "deviceCodeFlow"
+          },
+          "users": {
+            "includeUsers": ["All"]
+          },
+          "applications": {
+            "includeApplications": true
+          }
+        },
+        "grantControls": {
+          "operator": "OR",
+          "builtInControls": ["block"]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}
