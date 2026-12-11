@@ -1,0 +1,28 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.4",
+  "scenario": "Built-in and custom policies both configured correctly",
+  "input": {
+    "safe_attachment_policies": [
+      {
+        "Name": "Built-In Protection Policy",
+        "Identity": "Built-In Protection Policy",
+        "Enable": true,
+        "Action": "Block",
+        "QuarantineTag": "AdminOnlyAccessPolicy"
+      },
+      {
+        "Name": "Finance attachments",
+        "Identity": "Finance attachments",
+        "Enable": true,
+        "Action": "Block",
+        "QuarantineTag": "AdminOnlyAccessPolicy"
+      }
+    ]
+  },
+  "expected": {
+    "compliant": true
+  }
+}

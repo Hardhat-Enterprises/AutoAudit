@@ -1,0 +1,17 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.12",
+  "scenario": "Default connection filter policy has an empty IP allow list",
+  "input": {
+    "default_policy": {
+      "Name": "Default",
+      "IsDefault": true,
+      "IPAllowList": []
+    }
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

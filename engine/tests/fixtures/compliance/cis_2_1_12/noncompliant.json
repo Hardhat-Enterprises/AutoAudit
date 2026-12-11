@@ -1,0 +1,18 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.12",
+  "scenario": "Default connection filter policy allows an IP range",
+  "input": {
+    "default_policy": {
+      "Name": "Default",
+      "IsDefault": true,
+      "IPAllowList": ["203.0.113.0/24"]
+    },
+    "ip_allow_list": []
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

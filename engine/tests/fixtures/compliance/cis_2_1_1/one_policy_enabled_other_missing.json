@@ -1,0 +1,25 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.1",
+  "scenario": "One policy enables Safe Links for Office while another is missing the setting",
+  "input": {
+    "safe_links_policies": [
+      {
+        "Name": "Strict Preset Security Policy",
+        "EnableSafeLinksForEmail": true,
+        "EnableSafeLinksForTeams": true,
+        "EnableSafeLinksForOffice": true
+      },
+      {
+        "Name": "Custom Safe Links",
+        "EnableSafeLinksForEmail": true,
+        "EnableSafeLinksForTeams": true
+      }
+    ]
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

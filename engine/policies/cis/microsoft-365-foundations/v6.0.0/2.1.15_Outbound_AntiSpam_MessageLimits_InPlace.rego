@@ -8,7 +8,7 @@
 #    • Internal: Restrict sending to internal recipients (per hour) - 1000
 #    • Daily: Maximum recipient limit per day - 1000
 #    • Action: Over limit action - Restrict the user from sending mail
-#  
+#
 # related_resources:
 # - ref: https://www.cisecurity.org/benchmark/microsoft_365
 #   description: CIS Microsoft 365 Foundations Benchmark
@@ -24,63 +24,163 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_2_1_15
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {"compliant": false, "message": "Evaluation failed", "details": {}}
 
-policy := object.get(input, "default_policy", {})
+policy := object.get(input, "default_policy", null)
 
-required_policy_fields := {
+has_policy if is_object(policy)
+
+# CIS allows the recommended value or anything more restrictive.
+# 0 means Microsoft's own default, which is higher, so it isn't allowed.
+max_limits := {
   "RecipientLimitExternalPerHour": 500,
   "RecipientLimitInternalPerHour": 1000,
-  "RecipientLimitPerDay": 1000,
-  "ActionWhenThresholdReached": "BlockUser",
-  "NotifyOutboundSpamRecipients": {"monitored@example.com"}
+  "RecipientLimitPerDay": 1000
 }
 
-# Function to validate individual policy settings
-validate_policy_setting(setting_name, setting_value) if {
-  required_policy_fields[setting_name] == setting_value
+required_policy_fields := {
+  "RecipientLimitExternalPerHour": "1 to 500",
+  "RecipientLimitInternalPerHour": "1 to 1000",
+  "RecipientLimitPerDay": "1 to 1000",
+  "ActionWhenThresholdReached": "BlockUser",
+  "NotifyOutboundSpamRecipients": "at least one monitored mailbox"
 }
+
+setting(name) := object.get(policy, name, null) if {
+  has_policy
+} else := null
+
+limit_ok(value, max) if {
+  value >= 1
+  value <= max
+}
+
+bad_settings contains name if {
+  some name, max in max_limits
+  value := setting(name)
+  is_number(value)
+  not limit_ok(value, max)
+}
+
+missing_settings contains name if {
+  some name, _ in max_limits
+  not is_number(setting(name))
+}
+
+action := setting("ActionWhenThresholdReached")
+
+bad_settings contains "ActionWhenThresholdReached" if {
+  is_string(action)
+  action != "BlockUser"
+}
+
+# also catches the action coming through as a number instead of text
+missing_settings contains "ActionWhenThresholdReached" if {
+  not is_string(action)
+}
+
+recipients := setting("NotifyOutboundSpamRecipients")
+
+recipients_readable if {
+  is_array(recipients)
+  every r in recipients {
+    is_string(r)
+  }
+}
+
+# ignore blank entries
+valid_recipients := [r | some r in recipients; is_string(r); trim_space(r) != ""]
 
 validate_notify_outbound_spam_recipients if {
-  count(policy.NotifyOutboundSpamRecipients) > 0
+  count(valid_recipients) > 0
 }
+
+bad_settings contains "NotifyOutboundSpamRecipients" if {
+  recipients_readable
+  not validate_notify_outbound_spam_recipients
+}
+
+missing_settings contains "NotifyOutboundSpamRecipients" if {
+  not recipients_readable
+}
+
+default compliant := false
 
 compliant if {
-  # Validate that all required policy fields match
-  count({
-    k |
-      required_policy_fields[k] == policy[k]
-  }) == count(required_policy_fields)
+  has_policy
+  count(bad_settings) == 0
+  count(missing_settings) == 0
 }
 
-compliant_message := "Outbound spam filter policy is correctly configured and meets required standards"
+# a known bad setting is a fail even if another value is missing
+fails if {
+  has_policy
+  count(bad_settings) > 0
+}
 
-non_compliant_message := "Outbound spam filter policy settings are misconfigured or incomplete"
+unable_to_determine if {
+  not compliant
+  not fails
+}
 
-unknown_message := "Unable to determine outbound spam filter policy configuration"
+evaluation_status := "passed" if {
+  compliant
+} else := "failed" if {
+  fails
+} else := "indeterminate"
 
-generate_message(true) := compliant_message
-generate_message(false) := non_compliant_message
-generate_message(null) := unknown_message
+reason := "evidence_unavailable" if {
+  unable_to_determine
+} else := null
 
-generate_affected_resources(true, _) := []
+problems contains sprintf("%s is %v (should be 1 to %v)", [name, setting(name), max]) if {
+  some name, max in max_limits
+  name in bad_settings
+}
 
-generate_affected_resources(false, data_input) := [
-  "Outbound Spam Filter Policy"
-]
+problems contains sprintf("ActionWhenThresholdReached is %v (should be BlockUser)", [action]) if {
+  "ActionWhenThresholdReached" in bad_settings
+}
 
-generate_affected_resources(null, _) := ["Outbound Spam Filter Policy configuration status unknown"]
+problems contains "NotifyOutboundSpamRecipients has no recipients (should have a monitored mailbox)" if {
+  "NotifyOutboundSpamRecipients" in bad_settings
+}
+
+message := sprintf("Outbound spam filter policy meets the required limits and notifies %d recipient(s).", [count(valid_recipients)]) if {
+  compliant
+} else := sprintf("Outbound spam filter policy is misconfigured: %s.", [concat(", ", problems)]) if {
+  fails
+} else := "Unable to determine outbound spam filter policy configuration: default policy was not returned." if {
+  not has_policy
+} else := sprintf("Unable to determine outbound spam filter policy configuration: missing or invalid %s.", [concat(", ", missing_settings)])
+
+affected_resources := [] if {
+  compliant
+}
+
+affected_resources := ["Outbound Spam Filter Policy"] if {
+  fails
+}
+
+affected_resources := ["Outbound Spam Filter Policy configuration status unknown"] if {
+  unable_to_determine
+}
 
 result := {
-  "compliant": compliant == true,
-  "message": generate_message(compliant),
-  "affected_resources": generate_affected_resources(compliant, input),
+  "compliant": compliant,
+  "message": message,
+  "affected_resources": affected_resources,
   "details": {
-    "RecipientLimitExternalPerHour": policy.RecipientLimitExternalPerHour,
-    "RecipientLimitInternalPerHour": policy.RecipientLimitInternalPerHour,
-    "RecipientLimitPerDay": policy.RecipientLimitPerDay,
-    "ActionWhenThresholdReached": policy.ActionWhenThresholdReached,
-    "NotifyOutboundSpamRecipients": policy.NotifyOutboundSpamRecipients,
-    "required_policy_settings": required_policy_fields
+    "RecipientLimitExternalPerHour": setting("RecipientLimitExternalPerHour"),
+    "RecipientLimitInternalPerHour": setting("RecipientLimitInternalPerHour"),
+    "RecipientLimitPerDay": setting("RecipientLimitPerDay"),
+    "ActionWhenThresholdReached": action,
+    "NotifyOutboundSpamRecipients": recipients,
+    "required_policy_settings": required_policy_fields,
+    "bad_settings": bad_settings,
+    "missing_settings": missing_settings,
+    "evaluation_status": evaluation_status,
+    "reason": reason,
+    "note": "AutoAudit can't confirm the notification mailbox is monitored, so check it manually."
   }
 }

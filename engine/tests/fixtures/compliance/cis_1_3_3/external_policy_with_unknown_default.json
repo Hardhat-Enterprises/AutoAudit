@@ -1,0 +1,22 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.3.3",
+  "scenario": "Enabled Partners policy and a Default Sharing Policy with no Enabled field - the known failure is reported",
+  "input": {
+    "policies_allowing_external": [
+      {
+        "name": "Partners",
+        "domains": ["partner.com:CalendarSharingFreeBusySimple"],
+        "enabled": true
+      }
+    ],
+    "default_policy": {
+      "Name": "Default Sharing Policy"
+    }
+  },
+  "expected": {
+    "compliant": false
+  }
+}

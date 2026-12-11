@@ -39,12 +39,15 @@ class DkimSigningConfigDataCollector(BasePowerShellCollector):
         elif isinstance(configs, dict):
             configs = [configs]
 
-        domains_enabled = [c.get("Domain") for c in configs if c.get("Enabled")]
-        domains_disabled = [c.get("Domain") for c in configs if not c.get("Enabled")]
+        # The summaries skip rows that aren't objects. dkim_configs keeps them
+        # so CIS 2.1.9 can judge the raw list.
+        rows = [c for c in configs if isinstance(c, dict)]
+        domains_enabled = [c.get("Domain") for c in rows if c.get("Enabled")]
+        domains_disabled = [c.get("Domain") for c in rows if not c.get("Enabled")]
 
         return {
             "dkim_configs": configs,
-            "total_domains": len(configs),
+            "total_domains": len(rows),
             "domains_with_dkim_enabled": domains_enabled,
             "domains_with_dkim_disabled": domains_disabled,
         }

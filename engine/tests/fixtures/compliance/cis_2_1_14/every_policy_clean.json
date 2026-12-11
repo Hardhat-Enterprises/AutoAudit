@@ -1,0 +1,24 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.14",
+  "scenario": "Default and custom policies have no allowed sender domains",
+  "input": {
+    "content_filter_policies": [
+      {
+        "Name": "Default",
+        "IsDefault": true,
+        "AllowedSenderDomains": []
+      },
+      {
+        "Name": "Partners",
+        "IsDefault": false,
+        "AllowedSenderDomains": null
+      }
+    ]
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

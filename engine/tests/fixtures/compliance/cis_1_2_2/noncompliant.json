@@ -1,0 +1,20 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.2.2",
+  "scenario": "A shared mailbox allows direct sign-in",
+  "input": {
+    "shared_mailboxes": [
+      {
+        "display_name": "Finance Shared Mailbox",
+        "user_principal_name": "finance@contoso.com",
+        "external_directory_object_id": "00000000-0000-0000-0000-000000000000",
+        "account_disabled": false
+      }
+    ]
+  },
+  "expected": {
+    "compliant": false
+  }
+}

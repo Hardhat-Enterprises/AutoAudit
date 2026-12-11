@@ -36,6 +36,17 @@ from typing import Any
 from collectors.base import BaseDataCollector
 from collectors.graph_client import GraphClient
 
+# Grant controls Graph documents that don't require MFA. Kept in step with
+# non_mfa_controls in the 5.2.2.2 policy.
+NON_MFA_GRANT_CONTROLS = frozenset({
+    "block",
+    "compliantDevice",
+    "domainJoinedDevice",
+    "approvedApplication",
+    "compliantApplication",
+    "passwordChange",
+})
+
 
 class ConditionalAccessPoliciesDataCollector(BaseDataCollector):
     """Collects Conditional Access policies for CIS compliance evaluation.
@@ -80,19 +91,52 @@ class ConditionalAccessPoliciesDataCollector(BaseDataCollector):
         policies_requiring_compliant_device = []
 
         for policy in enabled_policies:
-            grant_controls = policy.get("grantControls") or {}
-            built_in_controls = grant_controls.get("builtInControls", [])
+            raw_grant_controls = policy.get("grantControls")
+            grant_controls = raw_grant_controls if isinstance(raw_grant_controls, dict) else {}
+            raw_built_in_controls = grant_controls.get("builtInControls")
             conditions = policy.get("conditions") or {}
             client_app_types = conditions.get("clientAppTypes", [])
 
-            # Check for MFA requirement
-            if "mfa" in built_in_controls:
+            # The legacy-auth and compliant-device lists read builtInControls
+            # exactly as they always have, so the controls that use them
+            # (5.2.2.9) see the same data. A missing or null value counts as no
+            # controls.
+            built_in_controls = (
+                raw_built_in_controls
+                if isinstance(raw_built_in_controls, (list, str, dict))
+                else []
+            )
+
+            # For MFA, Graph returns grantControls as an object with
+            # builtInControls as a list of control names. A policy whose grant
+            # can't be read that way (no builtInControls, the string "mfa",
+            # false, {}, [null], or a non-object grantControls) goes to
+            # policies_requiring_mfa unchanged for 5.2.2.2 to report as
+            # malformed. An authentication strength can also require MFA;
+            # 5.2.2.2 decides whether it does.
+            built_in_controls_readable = isinstance(raw_built_in_controls, list) and all(
+                isinstance(c, str) and c.strip() for c in raw_built_in_controls
+            )
+            if raw_grant_controls is None:
+                requires_mfa_check = False
+            elif not isinstance(raw_grant_controls, dict) or not built_in_controls_readable:
+                requires_mfa_check = True
+            else:
+                # "mfa", an authentication strength, or a control name Graph
+                # doesn't document (e.g. unknownFutureValue), which 5.2.2.2
+                # can't judge.
+                requires_mfa_check = (
+                    any(c not in NON_MFA_GRANT_CONTROLS for c in raw_built_in_controls)
+                    or grant_controls.get("authenticationStrength") is not None
+                )
+
+            if requires_mfa_check:
                 policies_requiring_mfa.append({
                     "id": policy.get("id"),
                     "displayName": policy.get("displayName"),
                     "state": policy.get("state"),
                     "conditions": conditions,
-                    "grantControls": grant_controls,
+                    "grantControls": raw_grant_controls,
                 })
 
             # Check for legacy auth blocking

@@ -1,0 +1,18 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.5",
+  "scenario": "All three Safe Attachments settings match CIS",
+  "input": {
+    "atp_policy": {
+      "Name": "Default",
+      "EnableATPForSPOTeamsODB": true,
+      "EnableSafeDocs": true,
+      "AllowSafeDocsOpen": false
+    }
+  },
+  "expected": {
+    "compliant": true
+  }
+}

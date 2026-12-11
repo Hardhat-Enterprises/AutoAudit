@@ -1,0 +1,30 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.8",
+  "scenario": "DNS lookup found no TXT records for a domain",
+  "input": {
+    "domains": [
+      {
+        "domain": "contoso.com",
+        "is_verified": true,
+        "spf_record": "v=spf1 include:spf.protection.outlook.com -all",
+        "spf_error": null,
+        "dmarc_record": null,
+        "dmarc_error": null
+      },
+      {
+        "domain": "fabrikam.com",
+        "is_verified": true,
+        "spf_record": null,
+        "spf_error": "No TXT records",
+        "dmarc_record": null,
+        "dmarc_error": null
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

@@ -37,7 +37,7 @@ class GraphClient:
 
         if "access_token" not in result:
             error = result.get("error_description", result.get("error", "Unknown error"))
-            raise Exception(f"Failed to acquire token: {error}")
+            raise RuntimeError(f"Failed to acquire token: {error}")
 
         token: str = result["access_token"]
         self._access_token = token
@@ -117,14 +117,21 @@ class GraphClient:
         """Get members of a directory role."""
         return await self.get_all_pages(f"/directoryRoles/{role_id}/members")
 
+    async def get_group_transitive_user_members(self, group_id: str) -> list[dict[str, Any]]:
+        """Get every user in a group, including through nested groups."""
+        return await self.get_all_pages(
+            f"/groups/{group_id}/transitiveMembers/microsoft.graph.user",
+            params={"$select": "id,userPrincipalName,displayName"},
+        )
+
     async def get_conditional_access_policies(self) -> list[dict[str, Any]]:
         """Get all Conditional Access policies."""
-        return await self.get_all_pages("/identity/conditionalAccess/policies")    
-    
+        return await self.get_all_pages("/identity/conditionalAccess/policies")
+
     async def get_activity_based_timeout_policies(self) -> list[dict[str, Any]]:
         """Get all ActivityBasedTimeoutPolicy objects (idle session timeout)."""
         return await self.get_all_pages("/policies/activityBasedTimeoutPolicies")
-        
+
     async def get_authentication_methods(self, user_id: str) -> list[dict[str, Any]]:
         """Get authentication methods for a user."""
         response = await self.get(

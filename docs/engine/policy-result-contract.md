@@ -72,14 +72,16 @@ Missing evidence is not a gap in the policy. Check the evidence first, in an `ev
 
 This is how the worker reads a policy's result.
 
-| The policy returns                                                          | The worker saves |
-| --------------------------------------------------------------------------- | ---------------- |
-| `status` is `passed`, `failed` or `indeterminate`                           | That status      |
-| `status` is `null`, because no rule matched                                 | `error`          |
-| `status` is anything else, like `"pass"` or `"skipped"`                     | `error`          |
-| No `status` field, and `compliant: true`                                    | `passed`         |
-| No `status` field, and `compliant: false`                                   | `failed`         |
-| No `status` field, and `compliant` is missing, `null` or not `true`/`false` | `error`          |
+| The policy returns                                                                    | The worker saves                    |
+| ------------------------------------------------------------------------------------- | ----------------------------------- |
+| `status` is `passed` or `failed`                                                      | That status, with a null `reason`   |
+| `status` is `indeterminate`, and `reason` is `evidence_unavailable` or `needs_review` | `indeterminate`, with that `reason` |
+| `status` is `indeterminate`, and `reason` is missing, `null` or anything else         | `error`                             |
+| `status` is `null`, because no rule matched                                           | `error`                             |
+| `status` is anything else, like `"pass"` or `"skipped"`                               | `error`                             |
+| No `status` field, and `compliant: true`                                              | `passed`                            |
+| No `status` field, and `compliant: false`                                             | `failed`                            |
+| No `status` field, and `compliant` is missing, `null` or not `true`/`false`           | `error`                             |
 
 The last three rows are for policies that haven't been migrated yet. `true` and `false` work as they do today. A missing or `null` `compliant` used to count as a fail, and is now an error.
 
@@ -87,7 +89,7 @@ Once a policy returns `status`, the worker ignores `compliant`. When you migrate
 
 ### Reason
 
-The worker doesn't save `reason` yet. Once it does, an indeterminate result without a valid reason will be an error. Add `reason` when you migrate a policy anyway, so each policy only needs migrating once. Fixtures already check it, so it's tested before the worker uses it.
+The worker saves `reason` on indeterminate results, in `scan_result.reason`. An indeterminate result without a valid reason is saved as an error, like an invalid status, so a missing reason shows up as something to fix. For `passed` and `failed` the worker saves a null `reason`, whatever the policy returns. The database only allows a reason on an indeterminate result.
 
 ## Example policy
 

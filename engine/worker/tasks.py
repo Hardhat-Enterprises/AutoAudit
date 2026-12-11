@@ -19,7 +19,7 @@ from worker.db import (
 from worker.policy_result import (
     DEFAULT_MESSAGES,
     INVALID_RESULT_MESSAGE,
-    resolve_policy_status,
+    resolve_policy_result,
 )
 
 
@@ -278,14 +278,14 @@ def evaluate_control(
             )
         )
 
-        status = resolve_policy_status(result)
+        resolved = resolve_policy_result(result)
         if not isinstance(result, dict):
             result = {}
         message = result.get("message")
 
         # Update database based on result
         with get_db_session() as session:
-            if status is None:
+            if resolved is None:
                 # No rule matched, or the policy returned something invalid.
                 # That's a bug in the policy, not a failed control.
                 update_scan_result(
@@ -300,11 +300,14 @@ def evaluate_control(
                     evidence=result.get("details"),
                 )
                 increment_scan_count(session, scan_id, "error")
+                status = "error"
             else:
+                status, reason = resolved
                 update_scan_result(
                     session,
                     result_id=result_id,
                     status=status,
+                    reason=reason,
                     message=message or DEFAULT_MESSAGES[status],
                     evidence=result.get("details"),
                 )
@@ -316,7 +319,7 @@ def evaluate_control(
 
         return {
             "control_id": control_id,
-            "status": status or "error",
+            "status": status,
             "message": message,
         }
 

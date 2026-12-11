@@ -1,0 +1,31 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-POS-1.1",
+  "scenario": "A ring allows 15 days before updates are active",
+  "input": {
+    "profiles_found": 2,
+    "rings": [
+      {
+        "profile_type": "#microsoft.graph.windowsUpdateForBusinessConfiguration",
+        "profile_name": "Ring 1 - Pilot",
+        "quality_updates_deferral_days": 0,
+        "quality_updates_deadline_days": 2,
+        "deadline_grace_period_days": 2,
+        "quality_updates_paused": false
+      },
+      {
+        "profile_type": "#microsoft.graph.windowsUpdateForBusinessConfiguration",
+        "profile_name": "Ring 3 - Critical Devices",
+        "quality_updates_deferral_days": 11,
+        "quality_updates_deadline_days": 2,
+        "deadline_grace_period_days": 2,
+        "quality_updates_paused": false
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

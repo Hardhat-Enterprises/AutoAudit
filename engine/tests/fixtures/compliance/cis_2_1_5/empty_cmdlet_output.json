@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.5",
+  "scenario": "Cmdlet returned nothing, so atp_policy is an empty object",
+  "input": {
+    "atp_policy": {}
+  },
+  "expected": {
+    "compliant": false
+  }
+}

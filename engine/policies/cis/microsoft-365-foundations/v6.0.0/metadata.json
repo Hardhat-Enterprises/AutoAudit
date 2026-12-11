@@ -60,7 +60,8 @@
       "policy_file": "1.1.3_global_admin_count.rego",
       "requires_permissions": [
         "RoleManagement.Read.Directory",
-        "User.Read.All"
+        "User.Read.All",
+        "Group.Read.All"
       ],
       "notes": null
     },
@@ -307,7 +308,7 @@
           "technique_name": "Social Engineering: Impersonation"
         }
       ],
-      "notes": "Uses Exchange Online Get-OwaMailboxPolicy and Get-OrganizationConfig evidence. When the default OWA Bookings creation setting is a Boolean, the policy reports compliance if that setting is false or tenant-wide BookingsEnabled is false. A missing or null default OWA setting returns an unable-to-determine result."
+      "notes": "Uses Exchange Online Get-OwaMailboxPolicy and Get-OrganizationConfig evidence. The policy passes if the default OWA Bookings creation setting is false or tenant-wide BookingsEnabled is false, even when the other setting is missing. If neither restricts Bookings and either is missing, the result is indeterminate (evidence unavailable)."
     },
     {
       "control_id": "2.1.1",
@@ -1253,7 +1254,7 @@
           "technique_name": "Valid Accounts: Cloud Accounts"
         }
       ],
-      "notes": "Automated: at least one enabled CA policy requires MFA for all users across all cloud apps. Policies that exclude any cloud app (by list or by filter) other than Microsoft Rights Management Services (which CIS recommends excluding) do not count. User, group and role exclusions are surfaced in details for assessor review, not treated as an automatic fail."
+      "notes": "Automated: at least one enabled CA policy requires MFA for all users across all cloud apps. Policies that exclude any cloud app (by list or by filter) other than Microsoft Rights Management Services (which CIS recommends excluding) do not count. When every policy that would pass excludes users, groups, roles or guests, the result is indeterminate (needs review), because those exclusions are only allowed if documented."
     },
     {
       "control_id": "5.2.2.3",

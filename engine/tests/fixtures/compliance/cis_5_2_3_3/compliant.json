@@ -1,0 +1,22 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.3.3",
+  "scenario": "On-prem password protection enabled",
+  "input": {
+    "password_protection_settings": {
+      "id": "settings-001",
+      "templateId": "5cf42378-d67d-4f36-ba46-e8b86229381d"
+    },
+    "settings_values": {
+      "EnableBannedPasswordCheckOnPremises": "True",
+      "BannedPasswordCheckOnPremisesMode": "Enforce"
+    },
+    "on_prem_protection_enabled": true,
+    "enforce_custom_banned_passwords": "Enforce"
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

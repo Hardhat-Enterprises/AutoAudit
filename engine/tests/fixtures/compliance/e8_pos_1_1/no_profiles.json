@@ -1,0 +1,15 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-POS-1.1",
+  "scenario": "No Windows Update for Business profile found (possibly Windows Autopatch)",
+  "input": {
+    "profiles_found": 0,
+    "rings": []
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}
