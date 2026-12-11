@@ -8,9 +8,7 @@
     "policies_allowing_external": [
       {
         "name": "Partners",
-        "domains": [
-          "partner.com:CalendarSharingFreeBusySimple"
-        ],
+        "domains": ["partner.com:CalendarSharingFreeBusySimple"],
         "enabled": true
       }
     ],

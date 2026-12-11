@@ -9,9 +9,7 @@
     "notify_outbound_spam": true,
     "default_policy": {
       "BccSuspiciousOutboundAdditionalRecipients": [],
-      "NotifyOutboundSpamRecipients": [
-        "sec@contoso.com"
-      ]
+      "NotifyOutboundSpamRecipients": ["sec@contoso.com"]
     }
   },
   "expected": {
