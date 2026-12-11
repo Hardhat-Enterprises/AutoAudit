@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.4.3",
+  "scenario": "Failed",
+  "input": {
+    "global_admins_as_local_admin": true
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

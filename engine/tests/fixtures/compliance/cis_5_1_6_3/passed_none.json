@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.6.3",
+  "scenario": "Passed none",
+  "input": {
+    "allow_invites_from": "none"
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

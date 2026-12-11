@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.3.2",
+  "scenario": "Idle session timeout set to exactly 3 hours",
+  "input": {
+    "idle_timeout_minutes": 180,
+    "total_policies": 1,
+    "policies": []
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

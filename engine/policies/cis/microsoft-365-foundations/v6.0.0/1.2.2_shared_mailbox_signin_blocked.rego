@@ -21,13 +21,24 @@ package cis.microsoft_365_foundations.v6_0_0.control_1_2_2
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Unable to determine shared mailbox sign-in status: shared mailbox evidence is missing",
-  "affected_resources": [],
-  "details": {}
+  "status": null,
+  "reason": null,
+  "message": "Unable to evaluate this control",
+  "details": {},
 }
 
 default compliant := false
+
+# Runs first. Missing or malformed shared mailbox evidence cannot be assessed.
+result := {
+  "status": "indeterminate",
+  "reason": "evidence_unavailable",
+  "message": "Unable to determine shared mailbox sign-in status: shared mailbox evidence is missing",
+  "affected_resources": [],
+  "details": {}
+} if {
+  not evidence_present
+}
 
 # Fail closed: shared_mailboxes must be present as a list. An empty list is
 # valid (the tenant has no shared mailboxes), but a missing or malformed value
@@ -74,7 +85,8 @@ result := output if {
   count(non_compliant_mailboxes) > 0
 
   output := {
-    "compliant": false,
+    "status": "failed",
+    "reason": null,
     "message": sprintf(
       "%d of %d shared mailbox(es) allow direct sign-in.",
       [count(non_compliant_mailboxes), count(shared_mailboxes)]
@@ -91,7 +103,8 @@ result := output if {
   count(unknown_status_mailboxes) > 0
 
   output := {
-    "compliant": false,
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
     "message": sprintf(
       "Unable to determine sign-in status for %d shared mailbox(es).",
       [count(unknown_status_mailboxes)]
@@ -106,7 +119,8 @@ result := output if {
   compliant
 
   output := {
-    "compliant": true,
+    "status": "passed",
+    "reason": null,
     "message": pass_message(count(shared_mailboxes)),
     "affected_resources": [],
     "details": status_details

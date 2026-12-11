@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "4.1",
+  "scenario": "Passed both enabled",
+  "input": {
+    "secure_by_default": true,
+    "is_scheduled_action_enabled": true,
+    "compliance_policy_summaries": [{}]
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

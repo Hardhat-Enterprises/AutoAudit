@@ -8,6 +8,6 @@
     "shared_mailboxes": []
   },
   "expected": {
-    "compliant": true
+    "status": "passed"
   }
 }

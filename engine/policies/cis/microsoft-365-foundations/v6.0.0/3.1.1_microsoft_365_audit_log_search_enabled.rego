@@ -19,43 +19,46 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_3_1_1
 
+import rego.v1
+
 default result := {
-    "compliant": false,
-    "message": "Evaluation failed: unable to determine Microsoft 365 audit log search status",
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+enabled := object.get(input, "unified_audit_log_ingestion_enabled", null)
+
+# Runs first. The setting must come back as a real true/false value.
+evidence_complete if is_boolean(enabled)
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine Microsoft 365 audit log search status",
     "affected_resources": [],
-    "details": {}
+    "details": {"unified_audit_log_ingestion_enabled": enabled},
+} if {
+    not evidence_complete
 }
 
-result := output if {
-    enabled := object.get(input, "unified_audit_log_ingestion_enabled", null)
-
-    enabled != null
-
-    # Compliant when unified audit log ingestion is enabled
-    compliant := enabled == true
-
-    output := {
-        "compliant": compliant,
-        "message": generate_message(enabled),
-        "affected_resources": generate_affected_resources(compliant),
-        "details": {
-            "unified_audit_log_ingestion_enabled": enabled
-        }
-    }
-}
-
-generate_message(enabled) := msg if {
+result := {
+    "status": "passed",
+    "reason": null,
+    "message": "Microsoft 365 audit log search is enabled (UnifiedAuditLogIngestionEnabled is True)",
+    "affected_resources": [],
+    "details": {"unified_audit_log_ingestion_enabled": true},
+} if {
     enabled == true
-    msg := "Microsoft 365 audit log search is enabled (UnifiedAuditLogIngestionEnabled is True)"
 }
 
-generate_message(enabled) := msg if {
+result := {
+    "status": "failed",
+    "reason": null,
+    "message": "Microsoft 365 audit log search is disabled (UnifiedAuditLogIngestionEnabled is False)",
+    "affected_resources": ["Microsoft 365 unified audit log ingestion is disabled"],
+    "details": {"unified_audit_log_ingestion_enabled": false},
+} if {
     enabled == false
-    msg := "Microsoft 365 audit log search is disabled (UnifiedAuditLogIngestionEnabled is False)"
 }
-
-generate_affected_resources(true) := []
-
-generate_affected_resources(false) := [
-    "Microsoft 365 unified audit log ingestion is disabled"
-]

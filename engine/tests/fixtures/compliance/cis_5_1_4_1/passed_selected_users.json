@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.4.1",
+  "scenario": "Passed selected users",
+  "input": {
+    "azure_ad_join_allowed_to_join_type": "#microsoft.graph.enumeratedDeviceRegistrationMembership",
+    "azure_ad_join_allowed_users": ["user-1"],
+    "azure_ad_join_allowed_groups": []
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

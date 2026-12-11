@@ -91,7 +91,7 @@ Cover at least:
 - non-compliant evidence
 - missing or null fields (fail closed; do not pass)
 
-The 1.2.2 policy treats `account_disabled == false` as non-compliant and `null` as unknown, and it defaults to non-compliant when evaluation cannot complete.
+The 1.2.2 policy treats `account_disabled == false` as `failed` and `null` as unknown, and it returns `indeterminate` with reason `evidence_unavailable` when the evidence is missing or a mailbox's status is unknown.
 
 More convention notes: [`engine/policies/README.md`](../../engine/policies/README.md). Optional behavioural fixtures: [Compliance engine verification](compliance-engine-verification.md).
 

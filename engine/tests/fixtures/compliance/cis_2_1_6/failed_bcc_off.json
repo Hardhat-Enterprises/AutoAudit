@@ -1,0 +1,18 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.6",
+  "scenario": "Failed bcc off",
+  "input": {
+    "bcc_suspicious_outbound_mail": false,
+    "notify_outbound_spam": true,
+    "default_policy": {
+      "BccSuspiciousOutboundAdditionalRecipients": [],
+      "NotifyOutboundSpamRecipients": ["sec@contoso.com"]
+    }
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

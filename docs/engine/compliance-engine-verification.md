@@ -455,6 +455,20 @@ The current fixture suite contains seven behavioural scenarios.
 
 ## Current Verification Scenarios
 
+### CIS 1.1.1 — Administrative accounts are cloud-only
+
+Migrated to the new statuses (TEAM-018). The policy fails if any administrator
+is synced from on-premises AD.
+
+Current fixtures verify:
+
+```text
+one cloud-only administrator       → passed
+synced administrator               → failed
+two of three administrators synced → failed
+admin list missing, null or empty  → indeterminate (evidence_unavailable)
+```
+
 ### CIS 1.1.3 — Global Administrator count
 
 The policy requires between two and four Global Administrators, counting
@@ -474,6 +488,107 @@ group expansion failed            → indeterminate (evidence unavailable)
 
 The v3.1.0 policy keeps its `compliant` result: a group expansion error is
 non-compliant, and `error: null` is ignored.
+
+### CIS 1.2.2 — Shared mailbox sign-in blocked
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+all shared mailboxes blocked         → passed
+no shared mailboxes (empty list)     → passed
+a mailbox allows sign-in             → failed
+sign-in allowed plus unknown mailbox → failed
+mailbox list null or missing         → indeterminate (evidence_unavailable)
+```
+
+### CIS 1.3.1 — Passwords set to never expire
+
+Migrated to the new statuses (TEAM-018). Only managed domains are checked.
+
+A managed domain with no `password_validity_days` value returns indeterminate, where it used to fail. This is on purpose: Microsoft's docs disagree on what an unset value means. Graph says it defaults to 90 days, but the Microsoft 365 admin docs say passwords never expire by default. Because we can't tell a pass from a fail, the policy doesn't guess.
+
+Current fixtures verify:
+
+```text
+managed domain never expires                → passed
+managed domain expires after 60 days        → failed
+managed domain expires after 2147483646 days → failed
+mixed managed and federated domains         → failed
+one domain expires, another has no value    → failed (known failure wins)
+managed domain with no validity value       → indeterminate (evidence_unavailable)
+only federated domains                      → indeterminate (evidence_unavailable)
+domain list missing, null or empty          → indeterminate (evidence_unavailable)
+```
+
+### CIS 1.3.2 — Idle session timeout
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+timeout 60 minutes                       → passed
+timeout exactly 180 minutes              → passed
+timeout 240 minutes                      → failed
+no timeout policy exists                 → failed
+policy exists but value can't be read    → indeterminate (evidence_unavailable)
+no timeout evidence                      → indeterminate (evidence_unavailable)
+```
+
+### CIS 1.3.3 — External calendar sharing restricted
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+no external policy, default disabled → passed
+external sharing policy enabled      → failed
+Default Sharing Policy enabled       → failed
+enabled policy plus unknown default  → failed
+policy list missing or default null  → indeterminate (evidence_unavailable)
+```
+
+### CIS 1.3.4 — User owned apps and services restricted
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+Office Store and trials disabled         → passed
+only the older combined setting, off     → passed
+Office Store enabled                     → failed
+trials enabled, Office Store missing     → failed (known failure wins)
+collector error, no settings             → indeterminate (evidence_unavailable)
+no settings evidence                     → indeterminate (evidence_unavailable)
+```
+
+### CIS 1.3.5 — Forms internal phishing protection
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+phishing protection enabled  → passed
+phishing protection disabled → failed
+setting null or missing      → indeterminate (evidence_unavailable)
+```
+
+### CIS 1.3.6 — Customer Lockbox enabled
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+Customer Lockbox enabled  → passed
+Customer Lockbox disabled → failed
+status null or missing    → indeterminate (evidence_unavailable)
+```
 
 ### CIS 1.3.7 — Third-party storage restricted in Microsoft 365 on the web
 
@@ -517,6 +632,64 @@ one policy enables it, another missing value → passed
 no policy enables it                         → failed
 policy missing the setting                   → indeterminate (evidence unavailable)
 no policies                                  → indeterminate (evidence unavailable)
+```
+
+### CIS 2.1.2 — Common attachment types filter enabled
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+file filter on                     → passed
+file filter off                    → failed
+setting null or missing            → indeterminate (evidence_unavailable)
+default_policy null                → indeterminate (evidence_unavailable)
+default_policy null, top-level off → failed
+collector error                    → indeterminate (evidence_unavailable)
+```
+
+### CIS 2.1.3 — Internal malware sender notifications
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+notifications on with an address   → passed
+notifications off or no address    → failed
+known failure plus unknown policy  → failed
+no policies or setting missing     → indeterminate (evidence_unavailable)
+collector error                    → indeterminate (evidence_unavailable)
+```
+
+### CIS 2.1.5 — Safe Attachments for SharePoint, OneDrive and Teams
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+all three settings correct         → passed
+a setting has the wrong value      → failed
+wrong setting plus missing setting → failed
+policy null, missing or empty      → indeterminate (evidence_unavailable)
+```
+
+### CIS 2.1.6 — Outbound spam notifies administrators
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+Bcc and notify on with recipients  → passed
+either setting off or no recipient → failed
+known failure plus missing setting → failed
+settings or recipients missing     → indeterminate (evidence_unavailable)
+default_policy null                → indeterminate (evidence_unavailable)
+default_policy null, Bcc off       → failed
+collector error                    → indeterminate (evidence_unavailable)
 ```
 
 ### CIS 2.1.8 — SPF records published
@@ -578,6 +751,22 @@ real entry beside a blank string → failed
 no default policy                → indeterminate (evidence unavailable)
 ```
 
+### CIS 2.1.13 — Connection filter safe list off
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+EnableSafeList false                → passed
+EnableSafeList true                 → failed
+setting null or missing             → indeterminate (evidence_unavailable)
+default_policy null                 → indeterminate (evidence_unavailable)
+default_policy null, safe list on   → failed
+```
+
+The collectors send `"default_policy": null` when the cmdlet returns nothing, so 2.1.2, 2.1.6 and 2.1.13 only read `default_policy` when it is an object.
+
 ### CIS 2.1.14 — Inbound anti-spam has no allowed domains
 
 No inbound anti-spam policy may list allowed sender domains. One policy
@@ -606,6 +795,55 @@ zap_enabled missing, nested value true   → indeterminate (evidence unavailable
 no policy returned                       → indeterminate (evidence unavailable)
 ```
 
+### CIS 3.1.1 — Audit log search enabled
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+audit log ingestion enabled  → passed
+audit log ingestion disabled → failed
+setting null or missing      → indeterminate (evidence_unavailable)
+```
+
+### CIS 4.1 — Devices without a compliance policy marked not compliant
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+secureByDefault and scheduled actions on → passed
+either setting off                       → failed
+one setting off, the other missing       → failed
+either setting null or missing           → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.2.2 — Third-party integrated apps not allowed
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+allowedToCreateApps false           → passed
+allowedToCreateApps true            → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.2.3 — Non-admin users cannot create tenants
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+allowedToCreateTenants false        → passed
+allowedToCreateTenants true         → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
 ### CIS 5.1.3.1 — Dynamic group for guest users
 
 A dynamic group's rule must select guests (userType -eq "Guest") without an
@@ -621,6 +859,32 @@ guest clause negated by -not → failed
 no data                      → indeterminate (evidence unavailable)
 ```
 
+### CIS 5.1.3.2 — Users cannot create security groups
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+allowedToCreateSecurityGroups false → passed
+allowedToCreateSecurityGroups true  → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.4.1 — Device join restricted
+
+Migrated to the new statuses (TEAM-018). The collector reads `azureADJoin.allowedToJoin`, because Graph doesn't return `allowedUsers`. The policy checks its `@odata.type`, the same way 5.1.4.4 handles `registeringUsers`.
+
+Current fixtures verify:
+
+```text
+enumerated membership (selected users/groups) → passed
+no membership (no one can join)               → passed
+all users membership                          → failed
+type null or missing                          → indeterminate (evidence_unavailable)
+type not recognised                           → indeterminate (evidence_unavailable)
+```
+
 ### CIS 5.1.4.2 — Maximum devices per user limited
 
 The policy passes when the device quota is 20 or less.
@@ -632,6 +896,108 @@ quota 20         → passed
 quota 50         → failed
 quota not number → indeterminate (evidence unavailable)
 no data          → indeterminate (evidence unavailable)
+```
+
+### CIS 5.1.4.3 — Global Administrators not added as local admins
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+enableGlobalAdmins false            → passed
+enableGlobalAdmins true             → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.4.4 — Local admin assignment limited during Entra join
+
+Migrated to the new statuses (TEAM-018).
+
+An unrecognised membership type returns indeterminate as well as null. This keeps main's earlier behaviour, where an unrecognised type was already "unable to determine". If Microsoft adds a new type, we can't know whether it limits local admin rights, so passing it could be a false pass and failing it a false fail.
+
+Current fixtures verify:
+
+```text
+enumerated or no membership        → passed
+all users membership               → failed
+type null, missing or unrecognised → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.4.5 — LAPS enabled
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+LAPS enabled                        → passed
+LAPS disabled                       → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.4.6 — Users cannot recover BitLocker keys
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+key recovery not allowed            → passed
+key recovery allowed                → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.5.1 — User consent to apps disabled
+
+Migrated to the new statuses (TEAM-018). Fails only when `ManagePermissionGrantsForSelf.microsoft-user-default-low` or `ManagePermissionGrantsForSelf.microsoft-user-default-legacy` is assigned, as the benchmark says (TEAM-043). Other entries, such as Teams resource-specific consent (`ManagePermissionGrantsForOwnedResource.*`), don't fail it.
+
+Current fixtures verify:
+
+```text
+no policies assigned                       → passed
+only an OwnedResource (Teams RSC) policy   → passed
+user-default-low assigned                  → failed
+user-default-legacy assigned               → failed
+legacy plus an OwnedResource policy        → failed
+policy list null or missing                → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.5.2 — Admin consent workflow enabled
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+workflow enabled                    → passed
+workflow disabled                   → failed
+setting null, missing or wrong type → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.6.2 — Guest user access restricted
+
+Migrated to the new statuses (TEAM-018).
+
+Current fixtures verify:
+
+```text
+limited or most restrictive role → passed
+same as members or other role    → failed
+role id null or missing          → indeterminate (evidence_unavailable)
+```
+
+### CIS 5.1.6.3 — Guest invitations limited
+
+Migrated to the new statuses (TEAM-018). The benchmark asks for adminsAndGuestInviters "or more restrictive", so `none` also passes.
+
+Current fixtures verify:
+
+```text
+adminsAndGuestInviters          → passed
+none (most restrictive)         → passed
+any other value                 → failed
+setting null, missing or empty  → indeterminate (evidence_unavailable)
 ```
 
 ### CIS 5.2.2.2 — MFA for all users

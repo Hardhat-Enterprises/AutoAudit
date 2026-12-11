@@ -22,60 +22,96 @@ package cis.microsoft_365_foundations.v6_0_0.control_1_3_2
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Evaluation failed: unable to retrieve idle session timeout configuration",
-  "details": {}
+  "status": null,
+  "reason": null,
+  "message": "Unable to evaluate this control",
+  "details": {},
 }
 
-has_evidence := true if {
-  input.idle_timeout_minutes != null
-} else := false if { true }
+timeout := object.get(input, "idle_timeout_minutes", null)
 
-collector_failed := true if {
-  input.collector_error != null
-  input.collector_error != ""
-} else := false if { true }
+total_policies := object.get(input, "total_policies", null)
 
-unknown := true if {
-  not has_evidence
-} else := false if { true }
+collector_error := object.get(input, "collector_error", null)
 
-compliant := true if {
+collector_failed if {
+  is_string(collector_error)
+  collector_error != ""
+}
+
+timeout_details := {
+  "idle_timeout_minutes": timeout,
+  "idle_timeout_hours": timeout_hours,
+  "total_policies": total_policies,
+  "collector_error": collector_error,
+}
+
+timeout_hours := round((timeout / 60) * 100) / 100 if is_number(timeout)
+
+default timeout_hours := null
+
+# The collector returned zero timeout policies, so no idle timeout is configured.
+no_policy_configured if {
   not collector_failed
-  has_evidence
-  input.idle_timeout_minutes > 0
-  input.idle_timeout_minutes <= 180
-} else := false if { true }
-
-result := output if {
-  timeout := input.idle_timeout_minutes
-  is_unknown := unknown
-  is_failed := collector_failed
-
-  output := {
-    "compliant": compliant,
-    "message": generate_message(compliant, is_unknown, is_failed),
-    "affected_resources": generate_affected(compliant, is_unknown, is_failed),
-    "details": {
-      "idle_timeout_minutes": timeout,
-      "idle_timeout_hours": timeout_hours(timeout),
-      "total_policies": object.get(input, "total_policies", null),
-      "collector_error": object.get(input, "collector_error", null)
-    }
-  }
+  total_policies == 0
 }
 
-timeout_hours(minutes) := hours if {
-  minutes != null
-  hours := round(minutes / 60 * 100) / 100
-} else := null if { true }
+# Runs first. Evidence is complete when there is a numeric timeout, or the
+# collector confirmed that no timeout policy exists.
+evidence_complete if {
+  not collector_failed
+  is_number(timeout)
+}
 
-generate_message(true, false, false) := "Idle session timeout is set to 3 hours or less"
-generate_message(false, false, false) := "Idle session timeout is not set, or exceeds 3 hours"
-generate_message(_, true, false) := "Unable to determine the idle session timeout configuration"
-generate_message(_, _, true) := "Collector failed to retrieve idle session timeout configuration"
+evidence_complete if no_policy_configured
 
-generate_affected(true, false, false) := []
-generate_affected(false, false, false) := ["Idle session timeout exceeds the maximum of 3 hours (180 minutes)"]
-generate_affected(_, true, false) := ["Idle session timeout setting unknown"]
-generate_affected(_, _, true) := ["Collector error prevented evaluation"]
+result := {
+  "status": "indeterminate",
+  "reason": "evidence_unavailable",
+  "message": "Unable to determine the idle session timeout configuration",
+  "affected_resources": [],
+  "details": timeout_details,
+} if {
+  not evidence_complete
+}
+
+result := {
+  "status": "failed",
+  "reason": null,
+  "message": "No idle session timeout policy is configured",
+  "affected_resources": ["Idle session timeout is not set"],
+  "details": timeout_details,
+} if {
+  no_policy_configured
+  not is_number(timeout)
+}
+
+result := {
+  "status": "passed",
+  "reason": null,
+  "message": "Idle session timeout is set to 3 hours or less",
+  "affected_resources": [],
+  "details": timeout_details,
+} if {
+  evidence_complete
+  is_number(timeout)
+  timeout > 0
+  timeout <= 180
+}
+
+result := {
+  "status": "failed",
+  "reason": null,
+  "message": "Idle session timeout exceeds 3 hours",
+  "affected_resources": ["Idle session timeout exceeds the maximum of 3 hours (180 minutes)"],
+  "details": timeout_details,
+} if {
+  evidence_complete
+  is_number(timeout)
+  not timeout_within_limit
+}
+
+timeout_within_limit if {
+  timeout > 0
+  timeout <= 180
+}

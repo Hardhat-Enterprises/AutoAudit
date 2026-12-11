@@ -1,0 +1,14 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.2",
+  "scenario": "Failed default policy null top level off",
+  "input": {
+    "default_policy": null,
+    "enable_file_filter": false
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

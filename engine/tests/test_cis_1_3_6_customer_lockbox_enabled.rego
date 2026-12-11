@@ -2,28 +2,30 @@ package cis.microsoft_365_foundations.v6_0_0.test_control_1_3_6
 
 import rego.v1
 
-test_compliant_customer_lockbox_enabled if {
-    result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_6.result with input as {
-        "customer_lockbox_enabled": true
-    }
-    result.compliant == true
+test_passed_customer_lockbox_enabled if {
+    result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_6.result with input as {"customer_lockbox_enabled": true}
+    result.status == "passed"
+    result.reason == null
+    result.message == "Customer Lockbox is enabled"
 }
 
-test_non_compliant_customer_lockbox_disabled if {
-    result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_6.result with input as {
-        "customer_lockbox_enabled": false
-    }
-    result.compliant == false
+test_failed_customer_lockbox_disabled if {
+    result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_6.result with input as {"customer_lockbox_enabled": false}
+    result.status == "failed"
+    result.reason == null
+    result.message == "Customer Lockbox is not enabled"
 }
 
-test_unknown_status_null if {
-    result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_6.result with input as {
-        "customer_lockbox_enabled": null
-    }
-    result.compliant == false
+test_indeterminate_null if {
+    result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_6.result with input as {"customer_lockbox_enabled": null}
+    result.status == "indeterminate"
+    result.reason == "evidence_unavailable"
+    result.message == "Unable to verify Customer Lockbox status"
 }
 
-test_missing_field if {
+test_indeterminate_missing_key if {
     result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_6.result with input as {}
-    result.compliant == false
+    result.status == "indeterminate"
+    result.reason == "evidence_unavailable"
+    result.message == "Unable to verify Customer Lockbox status"
 }
