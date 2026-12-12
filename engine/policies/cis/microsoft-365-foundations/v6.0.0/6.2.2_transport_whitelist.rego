@@ -19,31 +19,56 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_6_2_2
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+    is_array(input.whitelist_rules)
+    every rule in input.whitelist_rules {
+        is_string(rule.state)
+        rule.state != ""
+    }
+}
+
+evidence_complete if {
+    is_array(input.whitelist_rules)
+    count(enabled_whitelist_rules) > 0
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Transport whitelist rules or rule states are missing or invalid",
+    "details": {"evidence_available": false},
+} if {
+    not evidence_complete
+}
 
 result := output if {
+    evidence_complete
     whitelist_rules := input.whitelist_rules
-
-    # Filter to only enabled whitelist rules that set SCL to -1
-    enabled_whitelist_rules := [r |
-        some r in whitelist_rules
-        r.state == "Enabled"
-        r.set_scl == -1
-    ]
 
     # Compliant when no enabled whitelist rules exist
     compliant := count(enabled_whitelist_rules) == 0
 
     output := {
-        "compliant": compliant,
+        "status": status_for(compliant),
+        "reason": null,
         "message": generate_message(enabled_whitelist_rules),
         "affected_resources": [r.name | some r in enabled_whitelist_rules],
         "details": {
-            "total_transport_rules": input.total_rules,
+            "total_transport_rules": object.get(input, "total_rules", null),
             "whitelist_rules_count": count(whitelist_rules),
             "enabled_whitelist_rules": count(enabled_whitelist_rules),
-            "whitelist_rules": [{"name": r.name, "domains": r.sender_domain} | some r in enabled_whitelist_rules]
-        }
+            "whitelist_rules": [{"name": r.name, "domains": r.sender_domain} | some r in enabled_whitelist_rules],
+        },
     }
 }
 
@@ -56,3 +81,9 @@ generate_message(enabled_whitelist_rules) := msg if {
     count(enabled_whitelist_rules) > 0
     msg := sprintf("%d enabled transport rule(s) whitelist specific domains (SCL = -1)", [count(enabled_whitelist_rules)])
 }
+
+enabled_whitelist_rules := [rule |
+    some rule in input.whitelist_rules
+    rule.state == "Enabled"
+    rule.set_scl == -1
+]

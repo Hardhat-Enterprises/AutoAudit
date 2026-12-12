@@ -1,0 +1,20 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.3.2",
+  "scenario": "Passed",
+  "input": {
+    "access_review_definitions": [
+      {
+        "id": "review-1",
+        "scope": {
+          "query": "userType eq 'Guest'"
+        }
+      }
+    ]
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

@@ -19,16 +19,44 @@ package essential_eight.asd_essential_eight.v2025.control_e8_mac_1_4
 
 import rego.v1
 
-
 required_applications := {"Word", "Excel", "PowerPoint"}
 
-
 default result := {
-  "compliant": false,
-  "message": "Unable to determine whether Office macro settings are enforced by policy",
+  "status": null,
+  "reason": null,
+  "message": "Unable to evaluate this control",
   "details": {},
 }
 
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+  settings_found
+  every setting in input.settings {
+    macro_setting_complete(setting)
+  }
+}
+
+evidence_complete if {
+  settings_found
+  some application in required_applications
+  application in missing_applications
+  app_settings := [s | some s in input.settings; s.application == application]
+  count(app_settings) > 0
+  every setting in app_settings {
+    macro_setting_complete(setting)
+  }
+}
+
+result := {
+  "status": "indeterminate",
+  "reason": "evidence_unavailable",
+  "message": "Unable to determine whether Office macro settings are enforced by policy",
+  "details": {"evidence_available": false},
+} if {
+  not evidence_complete
+}
 
 # At least one VBA Macro Notification Setting must have been discovered.
 settings_found if {
@@ -37,7 +65,6 @@ settings_found if {
   count(input.settings) > 0
 }
 
-
 # A setting is considered centrally enforced only when its Intune policy is
 # enabled and assigned to at least one target.
 setting_enforced(setting) if {
@@ -45,14 +72,12 @@ setting_enforced(setting) if {
   setting.assigned == true
 }
 
-
 # Required applications for which a VBA Macro Notification Setting exists.
 configured_applications contains application if {
   some setting in input.settings
   application := setting.application
   application in required_applications
 }
-
 
 # Required applications with at least one enabled and assigned policy.
 enforced_applications contains application if {
@@ -62,7 +87,6 @@ enforced_applications contains application if {
   setting_enforced(setting)
 }
 
-
 # Required applications with at least one discovered but unassigned policy.
 unassigned_applications contains application if {
   some setting in input.settings
@@ -71,18 +95,14 @@ unassigned_applications contains application if {
   setting.assigned == false
 }
 
-
 # Required applications that do not have an enabled and assigned policy.
 missing_applications := required_applications - enforced_applications
-
 
 # Required applications for which no VBA Macro Notification Setting was found.
 not_configured_applications := required_applications - configured_applications
 
-
 # Required applications that have a setting but no setting currently in force.
 misconfigured_applications := missing_applications - not_configured_applications
-
 
 # Compliance requires Word, Excel, and PowerPoint each to have at least one
 # enabled and assigned VBA Macro Notification Settings policy.
@@ -91,24 +111,19 @@ compliant if {
   count(missing_applications) == 0
 }
 
-
-compliant_value := true if {
+compliant_value if {
   compliant
-} else := false if {
-  true
-}
-
+} else := false
 
 msg := "Office macro security settings are enabled, assigned, and enforced for Word, Excel, and PowerPoint" if {
   compliant
-} else := "Office macro security settings are not fully enforced for Word, Excel, and PowerPoint" if {
-  true
-}
-
+} else := "Office macro security settings are not fully enforced for Word, Excel, and PowerPoint"
 
 result := output if {
+  evidence_complete
   output := {
-    "compliant": compliant_value,
+    "status": status_for(compliant_value),
+    "reason": null,
     "message": msg,
     "details": {
       "macro_settings_found": input.macro_settings_found,
@@ -119,8 +134,13 @@ result := output if {
       "not_configured_applications": sort([app | some app in not_configured_applications]),
       "misconfigured_applications": sort([app | some app in misconfigured_applications]),
       "unassigned_applications": sort([app | some app in unassigned_applications]),
-      "source": input.source,
-      "total_policies_checked": input.total_policies_checked,
+      "source": object.get(input, "source", null),
+      "total_policies_checked": object.get(input, "total_policies_checked", null),
     },
   }
+}
+
+macro_setting_complete(setting) if {
+  setting.state in {"enabled", "disabled"}
+  is_boolean(setting.assigned)
 }

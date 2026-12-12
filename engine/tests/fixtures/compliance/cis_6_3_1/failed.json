@@ -1,0 +1,18 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.3.1",
+  "scenario": "Failed",
+  "input": {
+    "role_assignment_policies": [
+      {
+        "Name": "Example policy",
+        "AssignedRoles": ["My Custom Apps"]
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

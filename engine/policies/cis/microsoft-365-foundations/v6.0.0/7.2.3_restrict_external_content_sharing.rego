@@ -18,25 +18,46 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_7_2_3
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+    is_number(input.tenant.SharingCapability)
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine SharePoint external sharing capability",
+    "details": {"evidence_available": false, "sharing_capability": null},
+} if {
+    not evidence_complete
+}
 
 result := output if {
+    evidence_complete
     tenant := object.get(input, "tenant", {})
     sharing_capability := object.get(
         tenant,
         "SharingCapability",
-        null
+        null,
     )
 
     compliant := sharing_capability in {0, 1, 3}
 
     output := {
-        "compliant": compliant,
+        "status": status_for(compliant),
+        "reason": null,
         "message": generate_message(sharing_capability),
         "affected_resources": generate_affected_resources(compliant),
-        "details": {
-            "sharing_capability": sharing_capability
-        }
+        "details": {"sharing_capability": sharing_capability},
     }
 }
 
@@ -61,11 +82,6 @@ generate_message(sharing_capability) := msg if {
 }
 
 generate_message(sharing_capability) := msg if {
-    sharing_capability == null
-    msg := "Unable to determine SharePoint external sharing capability"
-}
-
-generate_message(sharing_capability) := msg if {
     sharing_capability != null
     sharing_capability != 0
     sharing_capability != 1
@@ -73,7 +89,7 @@ generate_message(sharing_capability) := msg if {
     sharing_capability != 3
     msg := sprintf(
         "Unknown SharePoint sharing capability value: %v",
-        [sharing_capability]
+        [sharing_capability],
     )
 }
 

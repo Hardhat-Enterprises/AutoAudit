@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "7.2.5",
+  "scenario": "Failed",
+  "input": {
+    "prevent_external_users_from_resharing": false
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

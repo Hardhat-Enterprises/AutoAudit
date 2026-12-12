@@ -1,0 +1,22 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.2.3",
+  "scenario": "Passed",
+  "input": {
+    "conditional_access_policies": [
+      {
+        "state": "enabled",
+        "targets_all_users": true,
+        "targets_all_apps": true,
+        "blocks_legacy_auth": true,
+        "grant_control": "block",
+        "display_name": "Block legacy authentication"
+      }
+    ]
+  },
+  "expected": {
+    "status": "passed"
+  }
+}
