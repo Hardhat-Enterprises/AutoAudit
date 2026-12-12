@@ -8,9 +8,7 @@
     "role_assignment_policies": [
       {
         "Name": "Example policy",
-        "AssignedRoles": [
-          "My Custom Apps"
-        ]
+        "AssignedRoles": ["My Custom Apps"]
       }
     ]
   },

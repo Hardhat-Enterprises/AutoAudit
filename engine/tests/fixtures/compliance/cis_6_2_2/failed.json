@@ -10,9 +10,7 @@
         "name": "Example whitelist",
         "state": "Enabled",
         "set_scl": -1,
-        "sender_domain": [
-          "example.test"
-        ]
+        "sender_domain": ["example.test"]
       }
     ]
   },
