@@ -38,6 +38,8 @@ on:
 # 24h regardless, so nothing is silently wrong, just delayed for that one
 # combination of circumstances.
 
+permissions: {} # least privilege: no default access; each job requests what it needs
+
 jobs:
   activity-scan:
     # issue_comment fires for comments on plain issues too, not just PRs —
