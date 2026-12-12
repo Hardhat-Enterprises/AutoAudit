@@ -22,33 +22,55 @@ package essential_eight.asd_essential_eight.v2025.control_e8_uah_2_1
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Unable to determine Office child-process blocking rule state",
+  "status": null,
+  "reason": null,
+  "message": "Unable to evaluate this control",
   "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+  input.office_child_process_rule_found == true
+  input.office_child_process_rule_state in {"block", "audit", "warn", "disabled", "not_configured"}
+}
+
+result := {
+  "status": "indeterminate",
+  "reason": "evidence_unavailable",
+  "message": "Unable to determine Office child-process blocking rule state",
+  "details": {"evidence_available": false},
+} if {
+  not evidence_complete
 }
 
 compliant if {
   input.office_child_process_rule_state == "block"
 }
 
-compliant_value := true if { compliant } else := false if { true }
+compliant_value if compliant
+
+else := false
 
 msg := "Office applications are blocked from creating child processes (Block mode)" if {
   compliant
 } else := sprintf(
   "Office child-process blocking is not compliant. Current state is '%s'; Essential Eight requires Block mode.",
   [input.office_child_process_rule_state],
-) if { true }
+)
 
 result := output if {
+  evidence_complete
   output := {
-    "compliant": compliant_value,
+    "status": status_for(compliant_value),
+    "reason": null,
     "message": msg,
     "details": {
       "office_child_process_rule_state": input.office_child_process_rule_state,
       "office_child_process_rule_found": input.office_child_process_rule_found,
-      "source": input.office_child_process_source,
-      "policy_name": input.office_child_process_policy_name,
+      "source": object.get(input, "office_child_process_source", null),
+      "policy_name": object.get(input, "office_child_process_policy_name", null),
     },
   }
 }

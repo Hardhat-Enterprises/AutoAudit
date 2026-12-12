@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "7.2.7",
+  "scenario": "Failed",
+  "input": {
+    "default_sharing_link_type": 3
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

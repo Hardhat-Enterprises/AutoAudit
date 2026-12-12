@@ -7,10 +7,9 @@ import rego.v1
 # ---------------------------------------------------------------------------
 
 test_compliant_legacy_auth_disabled if {
-    result := data.cis.microsoft_365_foundations.v6_0_0.control_7_2_1.result with input as {
-        "legacy_auth_protocols_enabled": false,
-    }
-    result.compliant == true
+    result := data.cis.microsoft_365_foundations.v6_0_0.control_7_2_1.result with input as {"legacy_auth_protocols_enabled": false}
+    result.status == "passed"
+    result.reason == null
     result.details.legacy_auth_protocols_enabled == false
     count(result.affected_resources) == 0
 }
@@ -20,25 +19,22 @@ test_compliant_legacy_auth_disabled if {
 # ---------------------------------------------------------------------------
 
 test_non_compliant_legacy_auth_enabled if {
-    result := data.cis.microsoft_365_foundations.v6_0_0.control_7_2_1.result with input as {
-        "legacy_auth_protocols_enabled": true,
-    }
-    result.compliant == false
+    result := data.cis.microsoft_365_foundations.v6_0_0.control_7_2_1.result with input as {"legacy_auth_protocols_enabled": true}
+    result.status == "failed"
+    result.reason == null
     result.details.legacy_auth_protocols_enabled == true
     count(result.affected_resources) == 1
 }
 
 # ---------------------------------------------------------------------------
-# Test: non-compliant — evidence missing/null (must not silently pass)
+# Test: indeterminate — evidence missing/null
 # ---------------------------------------------------------------------------
 
-test_non_compliant_missing_evidence if {
-    result := data.cis.microsoft_365_foundations.v6_0_0.control_7_2_1.result with input as {
-        "legacy_auth_protocols_enabled": null,
-    }
-    result.compliant == false
+test_indeterminate_missing_evidence if {
+    result := data.cis.microsoft_365_foundations.v6_0_0.control_7_2_1.result with input as {"legacy_auth_protocols_enabled": null}
+    result.status == "indeterminate"
+    result.reason == "evidence_unavailable"
     result.details.legacy_auth_protocols_enabled == null
-    count(result.affected_resources) == 1
 }
 
 # ---------------------------------------------------------------------------
@@ -46,10 +42,8 @@ test_non_compliant_missing_evidence if {
 # ---------------------------------------------------------------------------
 
 test_result_details_structure if {
-    result := data.cis.microsoft_365_foundations.v6_0_0.control_7_2_1.result with input as {
-        "legacy_auth_protocols_enabled": false,
-    }
-    _ = result.compliant
+    result := data.cis.microsoft_365_foundations.v6_0_0.control_7_2_1.result with input as {"legacy_auth_protocols_enabled": false}
+    _ = result.status
     _ = result.message
     _ = result.affected_resources
     _ = result.details.legacy_auth_protocols_enabled

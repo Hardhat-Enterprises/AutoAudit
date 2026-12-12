@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.3.4",
+  "scenario": "Passed",
+  "input": {
+    "global_admin_approval_required": true
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

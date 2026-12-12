@@ -433,23 +433,28 @@ A failing fixture still counts as behavioural coverage. Coverage measures
 whether verification exists, not whether the policy currently passes its
 verification.
 
-At the time of writing, the framework reports:
+Run `python -m scripts.validate_engine` from `engine/` to see the current
+coverage figures and test the JSON fixtures.
 
-```text
-Ready automated controls:   79
-Behaviour-tested controls:   3
-Behavioural coverage:        3.8%
-```
+### TEAM-033 status fixtures
 
-Current behaviour-tested controls are:
+TEAM-033 adds 101 fixtures for 21 CIS Microsoft 365 Foundations v6.0.0 controls
+and three Essential Eight v2025 controls. Each control has passed, failed and
+missing-data cases. The missing-data fixtures expect `indeterminate` with
+`evidence_unavailable`. Additional cases cover malformed evidence and
+confirmed failures even when other evidence is missing.
 
-```text
-CIS Microsoft 365 Foundations v6.0.0 / 1.1.3
-CIS Microsoft 365 Foundations v6.0.0 / 5.2.3.1
-Essential Eight v2025 / E8-MFA-2.1
-```
+| Benchmark group | Fixture directories |
+| --- | --- |
+| CIS 5.x | [5.2.2.3](../../engine/tests/fixtures/compliance/cis_5_2_2_3/), [5.2.3.5](../../engine/tests/fixtures/compliance/cis_5_2_3_5/), [5.2.3.7](../../engine/tests/fixtures/compliance/cis_5_2_3_7/), [5.3.2](../../engine/tests/fixtures/compliance/cis_5_3_2/), [5.3.3](../../engine/tests/fixtures/compliance/cis_5_3_3/), [5.3.4](../../engine/tests/fixtures/compliance/cis_5_3_4/), [5.3.5](../../engine/tests/fixtures/compliance/cis_5_3_5/) |
+| CIS 6.x | [6.1.1](../../engine/tests/fixtures/compliance/cis_6_1_1/), [6.1.2](../../engine/tests/fixtures/compliance/cis_6_1_2/), [6.2.2](../../engine/tests/fixtures/compliance/cis_6_2_2/), [6.3.1](../../engine/tests/fixtures/compliance/cis_6_3_1/), [6.5.1](../../engine/tests/fixtures/compliance/cis_6_5_1/), [6.5.4](../../engine/tests/fixtures/compliance/cis_6_5_4/), [6.5.5](../../engine/tests/fixtures/compliance/cis_6_5_5/) |
+| CIS 7.x | [7.2.1](../../engine/tests/fixtures/compliance/cis_7_2_1/), [7.2.2](../../engine/tests/fixtures/compliance/cis_7_2_2/), [7.2.3](../../engine/tests/fixtures/compliance/cis_7_2_3/), [7.2.5](../../engine/tests/fixtures/compliance/cis_7_2_5/), [7.2.7](../../engine/tests/fixtures/compliance/cis_7_2_7/), [7.2.11](../../engine/tests/fixtures/compliance/cis_7_2_11/), [7.3.1](../../engine/tests/fixtures/compliance/cis_7_3_1/) |
+| Essential Eight | [E8-MAC-1.4](../../engine/tests/fixtures/compliance/e8_mac_1_4/), [E8-MAC-2.1](../../engine/tests/fixtures/compliance/e8_mac_2_1/), [E8-UAH-2.1](../../engine/tests/fixtures/compliance/e8_uah_2_1/) |
 
-The current fixture suite contains seven behavioural scenarios.
+Run the Rego tests from the repository root with
+`opa test --ignore fixtures engine/policies engine/tests`. OPA otherwise
+tries to merge the standalone JSON fixtures as shared data. The engine
+validator reads and evaluates those fixtures individually.
 
 ---
 

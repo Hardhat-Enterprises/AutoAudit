@@ -1,0 +1,14 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.3.5",
+  "scenario": "Passed",
+  "input": {
+    "sms_enabled": false,
+    "voice_enabled": false
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

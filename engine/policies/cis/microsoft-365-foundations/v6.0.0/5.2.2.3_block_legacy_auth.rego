@@ -22,14 +22,32 @@ package cis.microsoft_365_foundations.v6_0_0.control_5_2_2_3
 import rego.v1
 
 default result := {
-    "compliant": false,
-    "message": "Evaluation failed: unable to retrieve Conditional Access policy data",
-    "details": {}
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+    is_array(input.conditional_access_policies)
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to retrieve Conditional Access policy data",
+    "details": {"evidence_available": false},
+} if {
+    not evidence_complete
 }
 
 # Main evaluation rule
 result := output if {
-    policies := get_array(input, "conditional_access_policies")
+    evidence_complete
+    policies := input.conditional_access_policies
 
     blocking_policies := [p | some p in policies; is_legacy_auth_block_policy(p)]
     compliant := count(blocking_policies) > 0
@@ -38,21 +56,17 @@ result := output if {
     affected := build_affected(compliant, blocking_policies)
 
     output := {
-        "compliant": compliant,
+        "status": status_for(compliant),
+        "reason": null,
         "message": msg,
         "affected_resources": affected,
         "details": {
             "total_policies": count(policies),
             "legacy_auth_block_policies": count(blocking_policies),
-            "blocking_policy_names": [p.display_name | some p in blocking_policies]
-        }
+            "blocking_policy_names": [p.display_name | some p in blocking_policies],
+        },
     }
 }
-
-# Helper to get array with default
-get_array(obj, key) := value if {
-    value := obj[key]
-} else := []
 
 is_legacy_auth_block_policy(policy) if {
     policy.state == "enabled"

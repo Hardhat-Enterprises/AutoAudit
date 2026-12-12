@@ -1,0 +1,45 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.1.2",
+  "scenario": "Failed",
+  "input": {
+    "mailboxes": [
+      {
+        "UserPrincipalName": "user@example.test",
+        "AuditAdmin": [],
+        "AuditDelegate": [
+          "ApplyRecord",
+          "Create",
+          "FolderBind",
+          "HardDelete",
+          "Move",
+          "MoveToDeletedItems",
+          "SendAs",
+          "SendOnBehalf",
+          "SoftDelete",
+          "Update",
+          "UpdateFolderPermissions",
+          "UpdateInboxRules"
+        ],
+        "AuditOwner": [
+          "ApplyRecord",
+          "Create",
+          "HardDelete",
+          "MailboxLogin",
+          "Move",
+          "MoveToDeletedItems",
+          "SoftDelete",
+          "Update",
+          "UpdateCalendarDelegation",
+          "UpdateFolderPermissions",
+          "UpdateInboxRules"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

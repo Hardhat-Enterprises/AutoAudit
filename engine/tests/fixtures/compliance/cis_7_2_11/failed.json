@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "7.2.11",
+  "scenario": "Failed",
+  "input": {
+    "tenant": {
+      "DefaultLinkPermission": 2
+    }
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

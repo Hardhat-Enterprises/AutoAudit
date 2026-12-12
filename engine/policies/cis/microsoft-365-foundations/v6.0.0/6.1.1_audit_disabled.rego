@@ -19,21 +19,42 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_6_1_1
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+    is_boolean(input.audit_disabled)
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine AuditDisabled status",
+    "details": {"evidence_available": false},
+} if {
+    not evidence_complete
+}
 
 result := output if {
+    evidence_complete
     audit_disabled := input.audit_disabled
 
     # Compliant when AuditDisabled is False (auditing is enabled)
     compliant := audit_disabled == false
 
     output := {
-        "compliant": compliant,
+        "status": status_for(compliant),
+        "reason": null,
         "message": generate_message(audit_disabled),
         "affected_resources": generate_affected_resources(compliant),
-        "details": {
-            "audit_disabled": audit_disabled
-        }
+        "details": {"audit_disabled": audit_disabled},
     }
 }
 
@@ -45,11 +66,6 @@ generate_message(audit_disabled) := msg if {
 generate_message(audit_disabled) := msg if {
     audit_disabled == true
     msg := "Organization-wide mailbox auditing is disabled (AuditDisabled = True)"
-}
-
-generate_message(audit_disabled) := msg if {
-    audit_disabled == null
-    msg := "Unable to determine AuditDisabled status"
 }
 
 generate_affected_resources(true) := []

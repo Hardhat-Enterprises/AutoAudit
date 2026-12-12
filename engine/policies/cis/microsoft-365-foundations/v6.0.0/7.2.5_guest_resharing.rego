@@ -20,22 +20,40 @@
 package cis.microsoft_365_foundations.v6_0_0.control_7_2_5
 
 default result := {
-    "compliant": false,
-    "message": "Evaluation failed"
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+    is_boolean(input.prevent_external_users_from_resharing)
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine whether SharePoint guest users can reshare items they do not own",
+    "details": {"evidence_available": false},
+} if {
+    not evidence_complete
 }
 
 result := output if {
+    evidence_complete
     prevent_resharing := input.prevent_external_users_from_resharing
 
     compliant := prevent_resharing == true
 
     output := {
-        "compliant": compliant,
+        "status": status_for(compliant),
+        "reason": null,
         "message": generate_message(prevent_resharing),
         "affected_resources": generate_affected_resources(compliant),
-        "details": {
-            "prevent_external_users_from_resharing": prevent_resharing
-        }
+        "details": {"prevent_external_users_from_resharing": prevent_resharing},
     }
 }
 
@@ -49,13 +67,6 @@ generate_message(prevent_resharing) := msg if {
     msg := "SharePoint guest users can reshare items they do not own"
 }
 
-generate_message(prevent_resharing) := msg if {
-    prevent_resharing == null
-    msg := "Unable to determine whether SharePoint guest users can reshare items they do not own"
-}
-
 generate_affected_resources(true) := []
 
-generate_affected_resources(false) := [
-    "SharePoint guest users are allowed to reshare items they do not own"
-]
+generate_affected_resources(false) := ["SharePoint guest users are allowed to reshare items they do not own"]

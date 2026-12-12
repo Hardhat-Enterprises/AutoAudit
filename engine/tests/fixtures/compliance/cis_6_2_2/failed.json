@@ -1,0 +1,22 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.2.2",
+  "scenario": "Failed",
+  "input": {
+    "whitelist_rules": [
+      {
+        "name": "Example whitelist",
+        "state": "Enabled",
+        "set_scl": -1,
+        "sender_domain": [
+          "example.test"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

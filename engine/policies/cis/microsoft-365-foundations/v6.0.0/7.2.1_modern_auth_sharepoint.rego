@@ -23,25 +23,46 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_7_2_1
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+    is_boolean(input.legacy_auth_protocols_enabled)
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "SharePoint tenant evidence for legacy authentication protocols is missing; unable to confirm modern authentication is enforced.",
+    "details": {"evidence_available": false, "legacy_auth_protocols_enabled": null},
+} if {
+    not evidence_complete
+}
 
 result := output if {
+    evidence_complete
     legacy_auth := input.legacy_auth_protocols_enabled
     is_compliant := is_restricted(legacy_auth)
 
     output := {
-        "compliant": is_compliant,
+        "status": status_for(is_compliant),
+        "reason": null,
         "message": generate_message(legacy_auth),
         "affected_resources": affected_resources(legacy_auth),
-        "details": {
-            "legacy_auth_protocols_enabled": legacy_auth
-        }
+        "details": {"legacy_auth_protocols_enabled": legacy_auth},
     }
 }
 
 # Compliant only when legacy auth protocols are explicitly disabled.
 # Missing/null evidence must not silently pass.
-is_restricted(legacy_auth) := true if {
+is_restricted(legacy_auth) if {
     legacy_auth == false
 } else := false
 
@@ -53,11 +74,6 @@ generate_message(legacy_auth) := msg if {
 generate_message(legacy_auth) := msg if {
     legacy_auth == true
     msg := "Legacy authentication protocols are enabled for SharePoint; modern authentication is not enforced."
-}
-
-generate_message(legacy_auth) := msg if {
-    legacy_auth == null
-    msg := "SharePoint tenant evidence for legacy authentication protocols is missing; unable to confirm modern authentication is enforced."
 }
 
 affected_resources(legacy_auth) := [] if {

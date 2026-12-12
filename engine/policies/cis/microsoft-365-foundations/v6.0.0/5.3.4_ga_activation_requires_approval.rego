@@ -19,32 +19,49 @@ package cis.microsoft_365_foundations.v6_0_0.control_5_3_4
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Unable to determine Global Administrator approval requirements",
+  "status": null,
+  "reason": null,
+  "message": "Unable to evaluate this control",
   "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+  is_boolean(input.global_admin_approval_required)
+}
+
+result := {
+  "status": "indeterminate",
+  "reason": "evidence_unavailable",
+  "message": "Unable to determine Global Administrator approval requirements",
+  "details": {"evidence_available": false},
+} if {
+  not evidence_complete
 }
 
 default compliant := false
 
-compliant if { input.global_admin_approval_required == true }
+compliant if input.global_admin_approval_required == true
 
-msg := "Approval is required for Global Administrator activation" if { compliant }
-msg := "Approval is NOT required for Global Administrator activation" if { input.global_admin_approval_required == false }
-msg := "Unable to determine Global Administrator approval requirements" if { input.global_admin_approval_required == null }
+msg := "Approval is required for Global Administrator activation" if compliant
+msg := "Approval is NOT required for Global Administrator activation" if input.global_admin_approval_required == false
 
 result := output if {
+  evidence_complete
   required := input.global_admin_approval_required
 
   output := {
-    "compliant": compliant,
+    "status": status_for(compliant),
+    "reason": null,
     "message": msg,
     "details": {
-      "global_admin_policy": input.global_admin_policy,
+      "global_admin_policy": object.get(input, "global_admin_policy", null),
       "approval_required": required,
-      "mfa_required": input.global_admin_mfa_required,
-      "justification_required": input.global_admin_justification_required,
-      "max_activation_duration": input.global_admin_max_activation_duration,
+      "mfa_required": object.get(input, "global_admin_mfa_required", null),
+      "justification_required": object.get(input, "global_admin_justification_required", null),
+      "max_activation_duration": object.get(input, "global_admin_max_activation_duration", null),
     },
   }
 }
-

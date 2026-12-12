@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.5.1",
+  "scenario": "Passed",
+  "input": {
+    "oauth_enabled": true
+  },
+  "expected": {
+    "status": "passed"
+  }
+}
