@@ -49,6 +49,12 @@ evidence_complete if {
   }
 }
 
+# A required application without any macro policy establishes failure.
+evidence_complete if {
+  settings_found
+  count(not_configured_applications) > 0
+}
+
 result := {
   "status": "indeterminate",
   "reason": "evidence_unavailable",

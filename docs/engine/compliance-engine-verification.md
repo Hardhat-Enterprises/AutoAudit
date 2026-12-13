@@ -438,7 +438,7 @@ coverage figures and test the JSON fixtures.
 
 ### TEAM-033 status fixtures
 
-TEAM-033 adds 101 fixtures for 21 CIS Microsoft 365 Foundations v6.0.0 controls
+TEAM-033 adds 102 fixtures for 21 CIS Microsoft 365 Foundations v6.0.0 controls
 and three Essential Eight v2025 controls. Each control has passed, failed and
 missing-data cases. The missing-data fixtures expect `indeterminate` with
 `evidence_unavailable`. Additional cases cover malformed evidence and
