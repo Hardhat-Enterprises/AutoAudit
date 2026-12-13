@@ -8,7 +8,8 @@ test_compliant_no_shared_mailboxes if {
         "total_shared_mailboxes": 0,
     }
 
-    result.compliant == true
+    result.status == "passed"
+    result.reason == null
     result.message == "No shared mailboxes found."
     result.details.total_shared_mailboxes == 0
     result.details.direct_sign_in_enabled_count == 0
@@ -33,7 +34,8 @@ test_compliant_all_shared_mailboxes_blocked if {
         "total_shared_mailboxes": 2,
     }
 
-    result.compliant == true
+    result.status == "passed"
+    result.reason == null
     result.message == "Sign-in is blocked for all 2 shared mailbox(es)."
     result.details.total_shared_mailboxes == 2
     result.details.blocked_sign_in_count == 2
@@ -60,7 +62,8 @@ test_non_compliant_one_shared_mailbox_enabled if {
         "total_shared_mailboxes": 2,
     }
 
-    result.compliant == false
+    result.status == "failed"
+    result.reason == null
     result.message == "1 of 2 shared mailbox(es) allow direct sign-in."
     result.details.total_shared_mailboxes == 2
     result.details.blocked_sign_in_count == 1
@@ -88,7 +91,8 @@ test_non_compliant_all_shared_mailboxes_enabled if {
         "total_shared_mailboxes": 2,
     }
 
-    result.compliant == false
+    result.status == "failed"
+    result.reason == null
     result.message == "2 of 2 shared mailbox(es) allow direct sign-in."
     result.details.blocked_sign_in_count == 0
     result.details.direct_sign_in_enabled_count == 2
@@ -108,7 +112,8 @@ test_non_compliant_unknown_status_null if {
         "total_shared_mailboxes": 1,
     }
 
-    result.compliant == false
+    result.status == "indeterminate"
+    result.reason == "evidence_unavailable"
     result.message == "Unable to determine sign-in status for 1 shared mailbox(es)."
     result.details.total_shared_mailboxes == 1
     result.details.unknown_status_count == 1
@@ -127,7 +132,8 @@ test_non_compliant_missing_account_disabled if {
         "total_shared_mailboxes": 1,
     }
 
-    result.compliant == false
+    result.status == "indeterminate"
+    result.reason == "evidence_unavailable"
     result.message == "Unable to determine sign-in status for 1 shared mailbox(es)."
     result.details.unknown_status_count == 1
 }
@@ -153,7 +159,8 @@ test_mixed_enabled_and_unknown_status_fails_on_known_enabled_mailbox if {
         "total_shared_mailboxes": 2,
     }
 
-    result.compliant == false
+    result.status == "failed"
+    result.reason == null
     result.message == "1 of 2 shared mailbox(es) allow direct sign-in."
     count(result.affected_resources) == 1
     result.affected_resources[0].user_principal_name == "finance@contoso.com"
@@ -174,7 +181,8 @@ test_result_structure if {
         "total_shared_mailboxes": 1,
     }
 
-    _ = result.compliant
+    _ = result.status
+    _ = result.reason
     _ = result.message
     _ = result.affected_resources
     _ = result.details.total_shared_mailboxes
@@ -186,7 +194,8 @@ test_result_structure if {
 test_non_compliant_shared_mailboxes_key_missing if {
     result := data.cis.microsoft_365_foundations.v6_0_0.control_1_2_2.result with input as {}
 
-    result.compliant == false
+    result.status == "indeterminate"
+    result.reason == "evidence_unavailable"
     result.message == "Unable to determine shared mailbox sign-in status: shared mailbox evidence is missing"
     result.details == {}
 }
@@ -196,7 +205,8 @@ test_non_compliant_shared_mailboxes_null if {
         "shared_mailboxes": null,
     }
 
-    result.compliant == false
+    result.status == "indeterminate"
+    result.reason == "evidence_unavailable"
     result.message == "Unable to determine shared mailbox sign-in status: shared mailbox evidence is missing"
     result.details == {}
 }
@@ -206,7 +216,8 @@ test_non_compliant_shared_mailboxes_not_a_list if {
         "shared_mailboxes": {"display_name": "Support Shared Mailbox", "account_disabled": true},
     }
 
-    result.compliant == false
+    result.status == "indeterminate"
+    result.reason == "evidence_unavailable"
     result.message == "Unable to determine shared mailbox sign-in status: shared mailbox evidence is missing"
     result.details == {}
 }

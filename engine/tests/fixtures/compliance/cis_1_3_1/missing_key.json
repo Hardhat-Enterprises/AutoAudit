@@ -6,6 +6,7 @@
   "scenario": "No domains detected - domains key is absent",
   "input": {},
   "expected": {
-    "compliant": false
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
   }
 }

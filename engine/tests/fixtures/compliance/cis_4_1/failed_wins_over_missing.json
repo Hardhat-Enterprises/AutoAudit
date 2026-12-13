@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "4.1",
+  "scenario": "Failed wins over missing",
+  "input": {
+    "secure_by_default": false
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

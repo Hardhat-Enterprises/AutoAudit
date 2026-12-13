@@ -32,7 +32,8 @@ _default_policy_disabled := {"Name": "Default Sharing Policy", "Enabled": false}
 
 test_compliant_no_policies if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {"default_policy": _default_policy_disabled, "policies_allowing_external": []}
-	result.compliant == true
+	result.status == "passed"
+	result.reason == null
 	contains(result.message, "No sharing policies")
 }
 
@@ -42,7 +43,8 @@ test_compliant_no_policies if {
 
 test_compliant_external_policy_disabled if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {"default_policy": _default_policy_disabled, "policies_allowing_external": [_policy_external_disabled]}
-	result.compliant == true
+	result.status == "passed"
+	result.reason == null
 	count(result.details.enabled_external_policies) == 0
 }
 
@@ -52,7 +54,8 @@ test_compliant_external_policy_disabled if {
 
 test_non_compliant_one_enabled_policy if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {"default_policy": _default_policy_disabled, "policies_allowing_external": [_policy_external_enabled]}
-	result.compliant == false
+	result.status == "failed"
+	result.reason == null
 	count(result.details.enabled_external_policies) == 1
 	contains(result.message, "1 sharing policy")
 }
@@ -63,7 +66,8 @@ test_non_compliant_one_enabled_policy if {
 
 test_non_compliant_multiple_enabled_policies if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {"default_policy": _default_policy_disabled, "policies_allowing_external": [_policy_external_enabled, _second_policy_external_enabled]}
-	result.compliant == false
+	result.status == "failed"
+	result.reason == null
 	count(result.details.enabled_external_policies) == 2
 	count(result.affected_resources) == 2
 }
@@ -74,7 +78,8 @@ test_non_compliant_multiple_enabled_policies if {
 
 test_mixed_enabled_and_disabled_policies if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {"default_policy": _default_policy_disabled, "policies_allowing_external": [_policy_external_disabled, _policy_external_enabled]}
-	result.compliant == false
+	result.status == "failed"
+	result.reason == null
 	count(result.details.enabled_external_policies) == 1
 }
 
@@ -84,7 +89,8 @@ test_mixed_enabled_and_disabled_policies if {
 
 test_missing_policies_field if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {}
-	result.compliant == false
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 	result.message == "Unable to determine external calendar sharing configuration: sharing policy evidence is missing"
 	result.details == {}
 }
@@ -95,7 +101,8 @@ test_missing_policies_field if {
 
 test_result_structure if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {"default_policy": _default_policy_disabled, "policies_allowing_external": [_policy_external_enabled]}
-	_ = result.compliant
+	_ = result.status
+	_ = result.reason
 	_ = result.message
 	_ = result.affected_resources
 	_ = result.details.policies_allowing_external
@@ -111,7 +118,8 @@ test_non_compliant_default_policy_enabled_no_domains if {
 		"policies_allowing_external": [],
 		"default_policy": {"Name": "Default Sharing Policy", "Enabled": true},
 	}
-	result.compliant == false
+	result.status == "failed"
+	result.reason == null
 	contains(result.message, "Default Sharing Policy is enabled")
 }
 
@@ -124,7 +132,8 @@ test_compliant_default_policy_disabled if {
 		"policies_allowing_external": [],
 		"default_policy": {"Name": "Default Sharing Policy", "Enabled": false},
 	}
-	result.compliant == true
+	result.status == "passed"
+	result.reason == null
 }
 
 # ---------------------------------------------------------------------------
@@ -133,7 +142,8 @@ test_compliant_default_policy_disabled if {
 
 test_non_compliant_default_policy_missing if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {"policies_allowing_external": []}
-	result.compliant == false
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 	result.message == "Unable to determine the Default Sharing Policy configuration"
 	result.details.default_policy_status == "unknown"
 	result.affected_resources == []
@@ -144,7 +154,8 @@ test_non_compliant_default_policy_null if {
 		"policies_allowing_external": [],
 		"default_policy": null,
 	}
-	result.compliant == false
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 	result.message == "Unable to determine the Default Sharing Policy configuration"
 	result.details.default_policy_status == "unknown"
 	result.affected_resources == []
@@ -155,7 +166,8 @@ test_non_compliant_default_policy_enabled_flag_missing if {
 		"policies_allowing_external": [],
 		"default_policy": {"Name": "Default Sharing Policy"},
 	}
-	result.compliant == false
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 	result.message == "Unable to determine the Default Sharing Policy configuration"
 	result.details.default_policy_status == "unknown"
 	result.affected_resources == []
@@ -176,7 +188,8 @@ test_non_compliant_external_policy_beats_unknown_default_policy if {
 		}],
 		"default_policy": {"Name": "Default Sharing Policy"},
 	}
-	result.compliant == false
+	result.status == "failed"
+	result.reason == null
 	result.message == "1 sharing policy(ies) allow external calendar sharing"
 	result.affected_resources == ["Partners"]
 	result.details.default_policy_status == "unknown"
@@ -186,7 +199,8 @@ test_non_compliant_external_policy_beats_unknown_default_policy if {
 # Default Sharing Policy is disabled.
 test_non_compliant_policies_list_missing if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_1_3_3.result with input as {"default_policy": _default_policy_disabled}
-	result.compliant == false
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 	result.message == "Unable to determine external calendar sharing configuration: sharing policy evidence is missing"
 	result.details == {}
 }

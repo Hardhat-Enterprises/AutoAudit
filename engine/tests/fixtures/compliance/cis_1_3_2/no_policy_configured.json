@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.3.2",
+  "scenario": "No idle session timeout policy exists in the tenant",
+  "input": {
+    "idle_timeout_minutes": null,
+    "total_policies": 0,
+    "policies": []
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

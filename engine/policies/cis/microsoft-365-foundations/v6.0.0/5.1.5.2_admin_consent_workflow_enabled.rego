@@ -19,32 +19,55 @@ package cis.microsoft_365_foundations.v6_0_0.control_5_1_5_2
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Evaluation failed: unable to retrieve admin consent request policy",
-  "details": {},
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
 }
 
-compliant_value := true if { input.is_enabled == true } else := false if { true }
+value := object.get(input, "is_enabled", null)
 
-msg := "Admin consent workflow is enabled" if { input.is_enabled == true } else := "Admin consent workflow is disabled" if { input.is_enabled == false } else := "Unable to determine admin consent workflow state" if { true }
+# Runs first. The setting must come back as a real true/false value.
+evidence_complete if is_boolean(value)
 
-result := output if {
-  enabled := input.is_enabled
-  reviewers := input.reviewers
+reviewers := object.get(input, "reviewers", [])
 
-  has_reviewers := count(reviewers) > 0
+reviewers_count := count(reviewers) if is_array(reviewers)
 
-  output := {
-    "compliant": compliant_value,
-    "message": msg,
-    "details": {
-      "is_enabled": enabled,
-      "reviewers_count": count(reviewers),
-      "has_reviewers": has_reviewers,
-      "notify_reviewers": input.notify_reviewers,
-      "reminders_enabled": input.reminders_enabled,
-      "request_duration_in_days": input.request_duration_in_days,
-    },
-  }
+default reviewers_count := 0
+
+details := {
+	"is_enabled": value,
+	"reviewers_count": reviewers_count,
+	"has_reviewers": reviewers_count > 0,
+	"notify_reviewers": object.get(input, "notify_reviewers", null),
+	"reminders_enabled": object.get(input, "reminders_enabled", null),
+	"request_duration_in_days": object.get(input, "request_duration_in_days", null),
 }
 
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": "Unable to determine admin consent workflow state",
+	"details": {"is_enabled": value},
+} if {
+	not evidence_complete
+}
+
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": "Admin consent workflow is enabled",
+	"details": details,
+} if {
+	value == true
+}
+
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": "Admin consent workflow is disabled",
+	"details": details,
+} if {
+	value == false
+}

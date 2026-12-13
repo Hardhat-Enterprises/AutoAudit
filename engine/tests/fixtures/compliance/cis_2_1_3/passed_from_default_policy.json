@@ -1,0 +1,17 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.3",
+  "scenario": "Passed from default policy",
+  "input": {
+    "default_policy": {
+      "Identity": "Default",
+      "EnableInternalSenderAdminNotifications": true,
+      "InternalSenderAdminAddress": "admin@contoso.com"
+    }
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

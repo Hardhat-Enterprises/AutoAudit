@@ -19,10 +19,21 @@
 package cis.microsoft_365_foundations.v6_0_0.control_2_1_5
 
 default result := {
-    "compliant": false,
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+# Runs first. Without the ATP policy object nothing can be assessed.
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
     "message": "Unable to determine Safe Attachments configuration for SharePoint, OneDrive, and Teams",
     "affected_resources": [],
     "details": {"policies_evaluated": []},
+} if {
+    not policy_present
 }
 
 # The values CIS 2.1.5 requires for each setting.
@@ -72,7 +83,8 @@ setting_details := {
 # A known failure takes priority over missing settings: if any collected
 # setting is wrong, fail and name it, even when other settings are missing.
 result := {
-    "compliant": false,
+    "status": "failed",
+    "reason": null,
     "message": sprintf(
         "Safe Attachments for SharePoint, OneDrive, or Teams is not configured securely: %s",
         [concat(", ", sort(wrong_settings))],
@@ -85,7 +97,8 @@ result := {
 
 # No known failure, but at least one setting could not be checked.
 result := {
-    "compliant": false,
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
     "message": sprintf(
         "Unable to determine Safe Attachments configuration for SharePoint, OneDrive, and Teams: missing %s",
         [concat(", ", sort(missing_settings))],
@@ -98,7 +111,8 @@ result := {
 }
 
 result := {
-    "compliant": true,
+    "status": "passed",
+    "reason": null,
     "message": "Safe Attachments for SharePoint, OneDrive, and Teams is configured securely",
     "affected_resources": [],
     "details": setting_details,
