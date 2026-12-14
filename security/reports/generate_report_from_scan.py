@@ -174,6 +174,12 @@ def transform(results: list, meta: dict | None = None) -> dict:
     failed = [r for r in results if r["status"] == "failed"]
     skipped = [r for r in results if r["status"] == "skipped"]
     errored = [r for r in results if r["status"] == "error"]
+    indeterminate = [r for r in results if r["status"] == "indeterminate"]
+    unavailable = [
+        r for r in indeterminate if r.get("reason") == "evidence_unavailable"
+    ]
+    needs_review = [r for r in indeterminate if r.get("reason") == "needs_review"]
+    not_assessable = [r for r in results if r["status"] == "not_assessable"]
 
     total_assessed = len(passed) + len(failed)
     score_pct: float | None
@@ -352,6 +358,38 @@ def transform(results: list, meta: dict | None = None) -> dict:
 
     top_action = remediation_plan[0]["Action"] if remediation_plan else ""
 
+    limitation_parts = [
+        "Assessment conducted using read-only API access to Microsoft 365 and Entra ID."
+    ]
+    if skipped:
+        limitation_parts.append(
+            f"{len(skipped)} control(s) were skipped due to API limitations, scan configuration, "
+            "or incomplete collector implementation."
+        )
+    if not_assessable:
+        limitation_parts.append(
+            f"{len(not_assessable)} control(s) could not be assessed by automated checks and "
+            "require manual assessment."
+        )
+    if unavailable:
+        limitation_parts.append(
+            f"{len(unavailable)} control(s) could not be determined because the evidence was "
+            "unavailable (for example, a missing setting or a collector that returned "
+            "incomplete data)."
+        )
+    if needs_review:
+        limitation_parts.append(
+            f"{len(needs_review)} control(s) need additional manual review. This means that the "
+            "configuration was readable but whether it meets the control's requirements depends "
+            "on context the engine cannot verify, such as documented exceptions."
+        )
+    if errored:
+        limitation_parts.append(
+            f"{len(errored)} control(s) returned errors during evaluation."
+        )
+
+    limitations = " ".join(limitation_parts)
+
     dataset = {
         "tenant": {
             "Tenant_Name": tenant_name,
@@ -369,15 +407,7 @@ def transform(results: list, meta: dict | None = None) -> dict:
             "Reviewed_By": "AutoAudit Platform",
             "Team_Function": "Information Security",
             "Scope_Owner": "IT Security Team",
-            "Limitations": (
-                "Assessment conducted using read-only API access to Microsoft 365 and Entra ID. "
-                f"{len(skipped)} control(s) were skipped due to API limitations, manual verification "
-                "requirements, or incomplete collector implementation. "
-                f"{len(errored)} control(s) returned errors during evaluation."
-                if errored
-                else "Assessment conducted using read-only API access to Microsoft 365 and Entra ID. "
-                f"{len(skipped)} control(s) were skipped due to API limitations or manual verification requirements."
-            ),
+            "Limitations": limitations,
         },
         "summary": {
             "Overall_Score": score,
