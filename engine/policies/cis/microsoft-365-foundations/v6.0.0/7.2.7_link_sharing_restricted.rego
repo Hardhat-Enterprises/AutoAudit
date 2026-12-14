@@ -23,9 +23,28 @@ package cis.microsoft_365_foundations.v6_0_0.control_7_2_7
 import rego.v1
 
 default result := {
-	"compliant": false,
-	"message": "Unable to determine the default sharing link type for SharePoint and OneDrive",
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
 	"details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+	link_type := input.default_sharing_link_type
+	is_number(link_type)
+	link_type_names[link_type]
+}
+
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": "Unable to determine the default sharing link type for SharePoint and OneDrive",
+	"details": {"evidence_available": false},
+} if {
+	not evidence_complete
 }
 
 # Get-PnPTenant returns DefaultSharingLinkType as the raw integer of the
@@ -48,18 +67,14 @@ compliant if input.default_sharing_link_type == 1
 
 compliant if input.default_sharing_link_type == 2
 
-# The guard below requires default_sharing_link_type to be a number that is
-# a recognised enum value (a successful link_type_names lookup) before
-# evaluating compliant, so a missing/null/out-of-range collector result
-# fails closed via the "unable to determine" default above instead of
-# silently evaluating against undefined data.
 result := output if {
+	evidence_complete
 	link_type := object.get(input, "default_sharing_link_type", null)
-	is_number(link_type)
 	link_type_name := link_type_names[link_type]
 
 	output := {
-		"compliant": compliant,
+		"status": status_for(compliant),
+		"reason": null,
 		"message": generate_message(compliant, link_type_name),
 		"details": {
 			"default_sharing_link_type": link_type,

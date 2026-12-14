@@ -19,28 +19,43 @@ package cis.microsoft_365_foundations.v6_0_0.control_5_2_3_7
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Unable to determine Email OTP authentication method status",
+  "status": null,
+  "reason": null,
+  "message": "Unable to evaluate this control",
   "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+  is_boolean(input.email_otp_enabled)
+}
+
+result := {
+  "status": "indeterminate",
+  "reason": "evidence_unavailable",
+  "message": "Unable to determine Email OTP authentication method status",
+  "details": {"evidence_available": false},
+} if {
+  not evidence_complete
 }
 
 default compliant := false
 
-compliant if { input.email_otp_enabled == false }
+compliant if input.email_otp_enabled == false
 
-msg := "Email OTP authentication method is disabled" if { compliant }
-msg := "Email OTP authentication method is enabled" if { input.email_otp_enabled == true }
-msg := "Unable to determine Email OTP authentication method status" if { input.email_otp_enabled == null }
+msg := "Email OTP authentication method is disabled" if compliant
+msg := "Email OTP authentication method is enabled" if input.email_otp_enabled == true
 
 result := output if {
+  evidence_complete
   email := input.email_otp_enabled
 
   output := {
-    "compliant": compliant,
+    "status": status_for(compliant),
+    "reason": null,
     "message": msg,
-    "details": {
-      "email_otp_enabled": email,
-    },
+    "details": {"email_otp_enabled": email},
   }
 }
-

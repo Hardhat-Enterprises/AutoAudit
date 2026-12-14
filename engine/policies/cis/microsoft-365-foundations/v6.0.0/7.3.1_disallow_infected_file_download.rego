@@ -19,21 +19,42 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_7_3_1
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+    is_boolean(input.disallow_infected_file_download)
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine DisallowInfectedFileDownload status",
+    "details": {"evidence_available": false},
+} if {
+    not evidence_complete
+}
 
 result := output if {
+    evidence_complete
     disallow_infected_file_download := input.disallow_infected_file_download
 
     # Compliant when DisallowInfectedFileDownload is true
     compliant := disallow_infected_file_download == true
 
     output := {
-        "compliant": compliant,
+        "status": status_for(compliant),
+        "reason": null,
         "message": generate_message(disallow_infected_file_download),
         "affected_resources": generate_affected_resources(compliant),
-        "details": {
-            "disallow_infected_file_download": disallow_infected_file_download
-        }
+        "details": {"disallow_infected_file_download": disallow_infected_file_download},
     }
 }
 
@@ -45,11 +66,6 @@ generate_message(disallow_infected_file_download) := msg if {
 generate_message(disallow_infected_file_download) := msg if {
     disallow_infected_file_download == false
     msg := "Infected SharePoint files are allowed for download (DisallowInfectedFileDownload is False)"
-}
-
-generate_message(disallow_infected_file_download) := msg if {
-    disallow_infected_file_download == null
-    msg := "Unable to determine DisallowInfectedFileDownload status"
 }
 
 generate_affected_resources(true) := []

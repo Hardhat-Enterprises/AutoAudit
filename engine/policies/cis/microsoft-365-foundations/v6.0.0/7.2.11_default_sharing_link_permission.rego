@@ -18,25 +18,46 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_7_2_11
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+    is_number(input.tenant.DefaultLinkPermission)
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine SharePoint default sharing link permission",
+    "details": {"evidence_available": false, "default_link_permission": null},
+} if {
+    not evidence_complete
+}
 
 result := output if {
+    evidence_complete
     tenant := object.get(input, "tenant", {})
     default_link_permission := object.get(
         tenant,
         "DefaultLinkPermission",
-        null
+        null,
     )
 
     compliant := default_link_permission == 1
 
     output := {
-        "compliant": compliant,
+        "status": status_for(compliant),
+        "reason": null,
         "message": generate_message(default_link_permission),
         "affected_resources": generate_affected_resources(compliant),
-        "details": {
-            "default_link_permission": default_link_permission
-        }
+        "details": {"default_link_permission": default_link_permission},
     }
 }
 
@@ -62,13 +83,8 @@ generate_message(default_link_permission) := msg if {
     default_link_permission != 2
     msg := sprintf(
         "Unknown SharePoint default sharing link permission value: %v",
-        [default_link_permission]
+        [default_link_permission],
     )
-}
-
-generate_message(default_link_permission) := msg if {
-    default_link_permission == null
-    msg := "Unable to determine SharePoint default sharing link permission"
 }
 
 generate_affected_resources(true) := []

@@ -1,0 +1,18 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.1.2",
+  "scenario": "Failure with missing data",
+  "input": {
+    "mailboxes": [
+      {
+        "AuditAdmin": []
+      },
+      {}
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

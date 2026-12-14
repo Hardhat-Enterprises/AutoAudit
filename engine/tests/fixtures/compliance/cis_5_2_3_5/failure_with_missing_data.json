@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.3.5",
+  "scenario": "Failure with missing data",
+  "input": {
+    "voice_enabled": true
+  },
+  "expected": {
+    "status": "failed"
+  }
+}
