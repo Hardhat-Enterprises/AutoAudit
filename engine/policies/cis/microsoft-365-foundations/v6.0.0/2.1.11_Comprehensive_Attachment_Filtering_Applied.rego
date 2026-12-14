@@ -24,10 +24,10 @@ package cis.microsoft_365_foundations.v6_0_0.control_2_1_11
 import rego.v1
 
 default result := {
-    "compliant": null,
-    "reason": null,
-    "message": "Unable to evaluate this control",
-    "details": {},
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
 }
 
 attach_exts := [
