@@ -6,6 +6,8 @@ on:
     paths: [".github/labels.yml"]
   workflow_dispatch: {} # run manually any time to re-sync
 
+permissions: {} # least privilege: no default access; each job requests what it needs
+
 jobs:
   sync:
     runs-on: ubuntu-latest
