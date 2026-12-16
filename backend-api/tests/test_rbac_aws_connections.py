@@ -1,11 +1,10 @@
 """RBAC tests for AWS connection endpoints.
 
-These mirror tests/test_rbac_m365_connections.py. The M365 endpoints require
-auditor-or-above for create/update/delete/test and return 403 to viewers.
-The AWS endpoints currently only require an authenticated user, so viewers
-are not blocked. The tests describing the M365-consistent behaviour are marked
-xfail(strict=True): they document the gap now, and will fail loudly (forcing
-removal of the marker) once the endpoints enforce the role check.
+AWS connection endpoints require auditor-or-above permissions for
+create, update, delete and test operations, consistent with M365.
+Authenticated viewers retain read access to their own connections.
+
+Regression tests for access control weaknesses identified in Issue #443.
 """
 
 import pytest
@@ -21,14 +20,6 @@ CREATE_BODY = {
 }
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "AWS endpoints do not enforce auditor-or-above yet (M365 endpoints do). "
-        "See https://github.com/Hardhat-Enterprises/AutoAudit/issues/443"
-    ),
-)
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "method, path, body",
@@ -43,7 +34,9 @@ async def test_viewer_cannot_modify_aws_connections(
     client_factory, viewer_user, method, path, body
 ):
     async with client_factory(viewer_user) as client:
-        response = await getattr(client, method)(path, **({"json": body} if body else {}))
+        response = await getattr(client, method)(
+            path, **({"json": body} if body else {})
+        )
 
     assert response.status_code == 403
     assert response.json()["detail"] == AUDITOR_FORBIDDEN_DETAIL

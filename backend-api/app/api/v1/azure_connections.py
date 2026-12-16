@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import get_current_user
+from app.core.permissions import require_auditor_or_above
 from app.db.session import get_async_session
 from app.models.azure_connection import AzureConnection
 from app.models.user import User
@@ -40,10 +41,12 @@ async def _get_user_connection(
     return connection
 
 
-@router.post("/", response_model=AzureConnectionRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=AzureConnectionRead, status_code=status.HTTP_201_CREATED
+)
 async def create_connection(
     connection_data: AzureConnectionCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_auditor_or_above),
     db: AsyncSession = Depends(get_async_session),
 ) -> AzureConnection:
     """Create a new Azure connection for the current user."""
@@ -89,7 +92,7 @@ async def get_connection(
 async def update_connection(
     connection_id: int,
     update_data: AzureConnectionUpdate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_auditor_or_above),
     db: AsyncSession = Depends(get_async_session),
 ) -> AzureConnection:
     """Update an Azure connection."""
@@ -116,7 +119,7 @@ async def update_connection(
 @router.delete("/{connection_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_connection(
     connection_id: int,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_auditor_or_above),
     db: AsyncSession = Depends(get_async_session),
 ) -> None:
     """Delete an Azure connection (hard delete)."""
@@ -128,7 +131,7 @@ async def delete_connection(
 @router.post("/{connection_id}/test", response_model=AzureConnectionTestResult)
 async def test_connection(
     connection_id: int,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_auditor_or_above),
     db: AsyncSession = Depends(get_async_session),
 ) -> AzureConnectionTestResult:
     """Test an Azure connection by verifying stored credentials."""
