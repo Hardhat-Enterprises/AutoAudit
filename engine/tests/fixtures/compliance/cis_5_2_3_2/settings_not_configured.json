@@ -1,0 +1,16 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.3.2",
+  "scenario": "Tenant has no Password Rule Settings object",
+  "input": {
+    "password_protection_settings": null,
+    "settings_values": {},
+    "banned_password_list_enabled": false,
+    "banned_password_list": null
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

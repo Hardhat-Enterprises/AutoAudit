@@ -1,0 +1,24 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.9",
+  "scenario": "DKIM enabled for every domain",
+  "input": {
+    "dkim_configs": [
+      {
+        "Domain": "contoso.com",
+        "Status": "Valid",
+        "Enabled": true
+      },
+      {
+        "Domain": "contoso.onmicrosoft.com",
+        "Status": "Valid",
+        "Enabled": true
+      }
+    ]
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

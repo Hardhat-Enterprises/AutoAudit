@@ -10,6 +10,8 @@ on:
   pull_request_target: # zizmor: ignore[dangerous-triggers] — we only read file paths/metadata here, never check out or execute fork code; see the note above.
     types: [opened, synchronize, reopened]
 
+permissions: {} # least privilege: no default access; each job requests what it needs
+
 jobs:
   area-labels:
     runs-on: ubuntu-latest

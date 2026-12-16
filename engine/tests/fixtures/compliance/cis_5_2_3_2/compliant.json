@@ -1,0 +1,22 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.3.2",
+  "scenario": "Custom banned password list enabled",
+  "input": {
+    "password_protection_settings": {
+      "id": "settings-001",
+      "templateId": "5cf42378-d67d-4f36-ba46-e8b86229381d"
+    },
+    "settings_values": {
+      "EnableBannedPasswordCheck": "True",
+      "BannedPasswordList": "contoso\tpassword"
+    },
+    "banned_password_list_enabled": true,
+    "banned_password_list": "contoso\tpassword"
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

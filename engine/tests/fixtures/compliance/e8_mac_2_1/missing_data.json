@@ -1,0 +1,15 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-MAC-2.1",
+  "scenario": "Missing data",
+  "input": {
+    "win32_api_rule_found": false,
+    "win32_api_rule_state": "not_configured"
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

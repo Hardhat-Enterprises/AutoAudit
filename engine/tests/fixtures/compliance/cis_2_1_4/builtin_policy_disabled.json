@@ -1,0 +1,21 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.4",
+  "scenario": "Built-In Protection Policy disabled",
+  "input": {
+    "safe_attachment_policies": [
+      {
+        "Name": "Built-In Protection Policy",
+        "Identity": "Built-In Protection Policy",
+        "Enable": false,
+        "Action": "Block",
+        "QuarantineTag": "AdminOnlyAccessPolicy"
+      }
+    ]
+  },
+  "expected": {
+    "compliant": false
+  }
+}

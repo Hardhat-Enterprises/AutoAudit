@@ -1,0 +1,23 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-POS-1.1",
+  "scenario": "Ring sets no quality-update deadline",
+  "input": {
+    "profiles_found": 1,
+    "rings": [
+      {
+        "profile_type": "#microsoft.graph.windowsUpdateForBusinessConfiguration",
+        "profile_name": "Ring 2 - Standard",
+        "quality_updates_deferral_days": 7,
+        "quality_updates_deadline_days": null,
+        "deadline_grace_period_days": null,
+        "quality_updates_paused": false
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

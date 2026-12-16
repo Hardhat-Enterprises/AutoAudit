@@ -22,46 +22,80 @@ package cis.microsoft_365_foundations.v6_0_0.control_1_3_1
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Evaluation failed: unable to retrieve managed domain password policy data",
-  "details": {}
+  "status": null,
+  "reason": null,
+  "message": "Unable to evaluate this control",
+  "details": {},
 }
 
-# 2147483647 = "never expires" (max int32)
 never_expires := 2147483647
 
-# Checks that the tenant has at least one managed domain to assess
-evidence_available if {
-    is_array(input.domains)
-    some d in input.domains
-    d.is_managed == true
+# Runs first. At least one managed domain must come back, because this control
+# only applies to domains whose passwords are managed in Microsoft 365.
+evidence_complete if {
+  is_array(input.domains)
+  some d in input.domains
+  d.is_managed == true
 }
 
-result := output if {
-  evidence_available
-  domains := input.domains
-  managed_domains := [d | some d in domains; d.is_managed == true]
-  non_compliant := [d | some d in managed_domains; d.password_validity_days != never_expires]
+managed_domains := [d | some d in input.domains; d.is_managed == true] if evidence_complete
 
-  output := {
-    "compliant": count(non_compliant) == 0,
-    "message": generate_message(managed_domains, non_compliant),
-    "affected_resources": [d.domain_name | some d in non_compliant],
-    "details": {
-      "total_managed_domains": count(managed_domains),
-      "compliant_domains": count(managed_domains) - count(non_compliant),
-      "non_compliant_domains": count(non_compliant),
-      "domains": [{"name": d.domain_name, "password_validity_days": d.password_validity_days} | some d in managed_domains]
-    }
-  }
+# Managed domains with a real validity value that isn't "never expires".
+non_compliant := [d | some d in managed_domains; is_number(d.password_validity_days); d.password_validity_days != never_expires]
+
+# Managed domains whose validity value didn't come back.
+unknown_domains := [d | some d in managed_domains; not is_number(object.get(d, "password_validity_days", null))]
+
+domain_details := {
+  "total_managed_domains": count(managed_domains),
+  "compliant_domains": count(managed_domains) - count(non_compliant) - count(unknown_domains),
+  "non_compliant_domains": count(non_compliant),
+  "unknown_domains": count(unknown_domains),
+  "domains": [{"name": d.domain_name, "password_validity_days": object.get(d, "password_validity_days", null)} | some d in managed_domains],
+} if evidence_complete
+
+result := {
+  "status": "indeterminate",
+  "reason": "evidence_unavailable",
+  "message": "Unable to check password expiration because no managed domain data was returned",
+  "affected_resources": [],
+  "details": {"evidence_available": false},
+} if {
+  not evidence_complete
 }
 
-generate_message(managed_domains, non_compliant) := msg if {
-  count(non_compliant) == 0
-  msg := sprintf("All %d managed domain(s) have password expiration disabled", [count(managed_domains)])
-}
-
-generate_message(managed_domains, non_compliant) := msg if {
+# A known failure wins, even if another domain's value is missing.
+result := {
+  "status": "failed",
+  "reason": null,
+  "message": sprintf("%d of %d managed domain(s) have password expiration enabled", [count(non_compliant), count(managed_domains)]),
+  "affected_resources": [d.domain_name | some d in non_compliant],
+  "details": domain_details,
+} if {
+  evidence_complete
   count(non_compliant) > 0
-  msg := sprintf("%d of %d managed domain(s) have password expiration enabled", [count(non_compliant), count(managed_domains)])
+}
+
+result := {
+  "status": "indeterminate",
+  "reason": "evidence_unavailable",
+  "message": sprintf("Unable to check password expiration for %d managed domain(s)", [count(unknown_domains)]),
+  "affected_resources": [d.domain_name | some d in unknown_domains],
+  "details": domain_details,
+} if {
+  evidence_complete
+  count(non_compliant) == 0
+  count(unknown_domains) > 0
+}
+
+result := {
+  "status": "passed",
+  "reason": null,
+  "message": sprintf("All %d managed domain(s) have password expiration disabled", [count(managed_domains)]),
+  "affected_resources": [],
+  "details": domain_details,
+} if {
+  evidence_complete
+  count(non_compliant) == 0
+  count(unknown_domains) == 0
 }

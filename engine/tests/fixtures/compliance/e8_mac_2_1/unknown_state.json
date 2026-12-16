@@ -1,0 +1,15 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-MAC-2.1",
+  "scenario": "Unknown state",
+  "input": {
+    "win32_api_rule_found": true,
+    "win32_api_rule_state": "unknown"
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

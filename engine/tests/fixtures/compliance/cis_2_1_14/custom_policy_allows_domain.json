@@ -1,0 +1,24 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.14",
+  "scenario": "A custom policy allows example.net beside a clean default policy",
+  "input": {
+    "content_filter_policies": [
+      {
+        "Name": "Default",
+        "IsDefault": true,
+        "AllowedSenderDomains": []
+      },
+      {
+        "Name": "Partners",
+        "IsDefault": false,
+        "AllowedSenderDomains": ["example.net"]
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

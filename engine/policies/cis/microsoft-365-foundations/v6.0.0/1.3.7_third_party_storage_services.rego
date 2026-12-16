@@ -22,15 +22,45 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_1_3_7
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {"status": null, "reason": null, "message": "Unable to evaluate this control", "details": {}}
+
+evidence := input if is_object(input) else := {}
+
+# A missing service principal is a known state (fail), but an existing one
+# needs its accountEnabled value before we can decide.
+evidence_complete if evidence.service_principal_exists == false
+
+evidence_complete if {
+    evidence.service_principal_exists == true
+    is_boolean(evidence.account_enabled)
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine whether the 'Third Party Storage Services' service principal exists or is enabled",
+    "details": {
+        "evidence_available": false,
+        "service_principal_exists": object.get(evidence, "service_principal_exists", null),
+        "account_enabled": object.get(evidence, "account_enabled", null),
+    },
+} if {
+    not evidence_complete
+}
+
+status_for(true) := "passed"
+
+status_for(false) := "failed"
 
 result := output if {
-    exists := input.service_principal_exists
-    enabled := input.account_enabled
+    evidence_complete
+    exists := evidence.service_principal_exists
+    enabled := object.get(evidence, "account_enabled", null)
     is_compliant := is_restricted(exists, enabled)
 
     output := {
-        "compliant": is_compliant,
+        "status": status_for(is_compliant),
+        "reason": null,
         "message": generate_message(exists, enabled),
         "affected_resources": affected_resources(exists, enabled),
         "details": {

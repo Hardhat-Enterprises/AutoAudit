@@ -1,0 +1,24 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v3.1.0",
+  "control_id": "1.1.3",
+  "scenario": "A role-assignable group could not be expanded, so the count of 2 may be too low",
+  "input": {
+    "global_admin_count": 2,
+    "global_admins": [
+      {
+        "id": "admin-001",
+        "display_name": "Global Admin 1"
+      },
+      {
+        "id": "admin-002",
+        "display_name": "Global Admin 2"
+      }
+    ],
+    "error": "Could not expand group group-001: 403 Forbidden"
+  },
+  "expected": {
+    "compliant": false
+  }
+}

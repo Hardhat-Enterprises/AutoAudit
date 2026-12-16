@@ -20,9 +20,38 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_2_1_1
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {"status": null, "reason": null, "message": "Unable to evaluate this control", "details": {}}
 
-safe_links_policies := object.get(input, "safe_links_policies", [])
+safe_links_policies := object.get(input, "safe_links_policies", []) if is_object(input) else := []
+
+# Every policy reports the setting.
+evidence_complete if {
+    is_array(safe_links_policies)
+    count(safe_links_policies) > 0
+    every p in safe_links_policies {
+        is_boolean(p.EnableSafeLinksForOffice)
+    }
+}
+
+# Or one policy in the list already has it on, which is enough to pass.
+evidence_complete if {
+    is_array(safe_links_policies)
+    some p in safe_links_policies
+    p.EnableSafeLinksForOffice == true
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine whether Safe Links for Office applications is enabled because Safe Links policy data was missing",
+    "details": {"evidence_available": false},
+} if {
+    not evidence_complete
+}
+
+status_for(true) := "passed"
+
+status_for(false) := "failed"
 
 office_enabled_policies := [p |
     p := safe_links_policies[_]
@@ -35,29 +64,28 @@ non_compliant_policies := [p |
 ]
 
 policy_name(p) := name if {
-    name := object.get(p, "Name", null)
+    name := p.Name
     name != null
 } else := identity if {
-    identity := object.get(p, "Identity", null)
+    identity := p.Identity
     identity != null
 } else := "Unknown policy"
 
-generate_message(true, _) := "Safe Links for Office applications is enabled in at least one policy."
-generate_message(false, false) := "No Safe Links policies were found to evaluate."
-generate_message(false, true) := "Safe Links for Office applications is not enabled in any policy."
+generate_message(true) := "Safe Links for Office applications is enabled in at least one policy."
+generate_message(false) := "Safe Links for Office applications is not enabled in any policy."
 
-generate_affected_resources(true, _, _) := []
-generate_affected_resources(false, false, _) := ["SafeLinksPolicy"]
-generate_affected_resources(false, true, non_compliant) := [policy_name(p) | p := non_compliant[_]]
+generate_affected_resources(true, _) := []
+generate_affected_resources(false, non_compliant) := [policy_name(p) | p := non_compliant[_]]
 
 result := output if {
-    has_policies := count(safe_links_policies) > 0
+    evidence_complete
     compliant := count(office_enabled_policies) > 0
 
     output := {
-        "compliant": compliant,
-        "message": generate_message(compliant, has_policies),
-        "affected_resources": generate_affected_resources(compliant, has_policies, non_compliant_policies),
+        "status": status_for(compliant),
+        "reason": null,
+        "message": generate_message(compliant),
+        "affected_resources": generate_affected_resources(compliant, non_compliant_policies),
         "details": {
             "total_policies": count(safe_links_policies),
             "office_enabled_count": count(office_enabled_policies),

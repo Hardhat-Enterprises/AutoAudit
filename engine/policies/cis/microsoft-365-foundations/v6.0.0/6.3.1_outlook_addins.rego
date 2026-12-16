@@ -19,23 +19,54 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_6_3_1
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+    is_array(input.role_assignment_policies)
+    count(input.role_assignment_policies) > 0
+    every policy in input.role_assignment_policies {
+        is_array(policy.AssignedRoles)
+    }
+}
+
+evidence_complete if {
+    is_array(input.role_assignment_policies)
+    count(policies_allowing_addins) > 0
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Role assignment policies or assigned roles are missing or invalid",
+    "details": {"evidence_available": false},
+} if {
+    not evidence_complete
+}
 
 result := output if {
-    policies_allowing_addins := input.policies_allowing_addin_install
+    evidence_complete
 
     # Compliant when no policies allow add-in installation
     compliant := count(policies_allowing_addins) == 0
 
     output := {
-        "compliant": compliant,
+        "status": status_for(compliant),
+        "reason": null,
         "message": generate_message(policies_allowing_addins),
         "affected_resources": [p.name | some p in policies_allowing_addins],
         "details": {
-            "total_policies": input.total_policies,
+            "total_policies": count(input.role_assignment_policies),
             "policies_allowing_addins": count(policies_allowing_addins),
-            "policy_details": policies_allowing_addins
-        }
+            "policy_details": policies_allowing_addins,
+        },
     }
 }
 
@@ -48,3 +79,22 @@ generate_message(policies_allowing_addins) := msg if {
     count(policies_allowing_addins) > 0
     msg := sprintf("%d role assignment policy(ies) allow user add-in installation", [count(policies_allowing_addins)])
 }
+
+# Use the same role-name check as the collector and require the evidence list.
+policies_allowing_addins := [entry |
+    some policy in input.role_assignment_policies
+    is_array(policy.AssignedRoles)
+    roles := [role |
+        some role in policy.AssignedRoles
+        addin_role(role)
+    ]
+    count(roles) > 0
+    entry := {
+        "name": object.get(policy, "Name", null),
+        "is_default": object.get(policy, "IsDefault", null),
+        "addin_roles": roles,
+    }
+]
+
+addin_role(role) if contains(role, "Apps")
+addin_role(role) if contains(role, "Add-In")

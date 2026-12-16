@@ -1,0 +1,30 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.8",
+  "scenario": "Every domain publishes an SPF record",
+  "input": {
+    "domains": [
+      {
+        "domain": "contoso.com",
+        "is_verified": true,
+        "spf_record": "v=spf1 include:spf.protection.outlook.com -all",
+        "spf_error": null,
+        "dmarc_record": null,
+        "dmarc_error": null
+      },
+      {
+        "domain": "contoso.onmicrosoft.com",
+        "is_verified": true,
+        "spf_record": "v=spf1 include:spf.protection.outlook.com -all",
+        "spf_error": null,
+        "dmarc_record": null,
+        "dmarc_error": null
+      }
+    ]
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

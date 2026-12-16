@@ -19,21 +19,42 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_6_5_5
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+    is_boolean(input.reject_direct_send)
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine Direct Send status",
+    "details": {"evidence_available": false},
+} if {
+    not evidence_complete
+}
 
 result := output if {
+    evidence_complete
     reject_direct_send := input.reject_direct_send
 
     # Compliant when RejectDirectSend is true
     compliant := reject_direct_send == true
 
     output := {
-        "compliant": compliant,
+        "status": status_for(compliant),
+        "reason": null,
         "message": generate_message(reject_direct_send),
         "affected_resources": generate_affected_resources(compliant),
-        "details": {
-            "reject_direct_send": reject_direct_send
-        }
+        "details": {"reject_direct_send": reject_direct_send},
     }
 }
 
@@ -45,11 +66,6 @@ generate_message(reject_direct_send) := msg if {
 generate_message(reject_direct_send) := msg if {
     reject_direct_send == false
     msg := "Direct Send submissions are allowed (RejectDirectSend is False)"
-}
-
-generate_message(reject_direct_send) := msg if {
-    reject_direct_send == null
-    msg := "Unable to determine Direct Send status"
 }
 
 generate_affected_resources(true) := []

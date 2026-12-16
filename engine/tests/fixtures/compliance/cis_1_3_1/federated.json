@@ -23,6 +23,7 @@
     ]
   },
   "expected": {
-    "compliant": false
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
   }
 }

@@ -1,0 +1,14 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "7.2.10",
+  "scenario": "Verification code reauthentication required every 30 days",
+  "input": {
+    "email_attestation_required": true,
+    "email_attestation_reauth_days": 30
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

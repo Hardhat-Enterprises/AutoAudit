@@ -1,0 +1,17 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.3.9",
+  "scenario": "OWA policy allows Bookings and the tenant-wide setting is missing",
+  "input": {
+    "default_policy_bookings_mailbox_creation_enabled": true,
+    "bookings_enabled": null,
+    "policies_with_bookings": ["OwaMailboxPolicy-Default"],
+    "total_policies": 1
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.3.2",
+  "scenario": "A timeout policy exists but its value could not be read",
+  "input": {
+    "idle_timeout_minutes": null,
+    "total_policies": 1,
+    "policies": []
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

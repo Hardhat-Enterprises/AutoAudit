@@ -9,6 +9,6 @@
     "global_admins": []
   },
   "expected": {
-    "compliant": true
+    "status": "passed"
   }
 }

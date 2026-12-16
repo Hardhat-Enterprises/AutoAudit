@@ -33,6 +33,6 @@
     ]
   },
   "expected": {
-    "compliant": false
+    "status": "failed"
   }
 }

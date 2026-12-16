@@ -1,0 +1,24 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.14",
+  "scenario": "A custom policy allows a domain and the default policy's list is unreadable",
+  "input": {
+    "content_filter_policies": [
+      {
+        "Name": "Default",
+        "IsDefault": true,
+        "AllowedSenderDomains": false
+      },
+      {
+        "Name": "Partners",
+        "IsDefault": false,
+        "AllowedSenderDomains": ["example.net"]
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

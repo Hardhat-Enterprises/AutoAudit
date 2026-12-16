@@ -1,0 +1,18 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.5.1",
+  "scenario": "Failed legacy with owned resource",
+  "input": {
+    "default_user_role_permissions": {
+      "permissionGrantPoliciesAssigned": [
+        "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team",
+        "ManagePermissionGrantsForSelf.microsoft-user-default-legacy"
+      ]
+    }
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

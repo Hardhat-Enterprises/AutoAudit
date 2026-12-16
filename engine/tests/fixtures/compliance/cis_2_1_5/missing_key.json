@@ -1,0 +1,12 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.5",
+  "scenario": "atp_policy key is absent - missing evidence must not pass",
+  "input": {},
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

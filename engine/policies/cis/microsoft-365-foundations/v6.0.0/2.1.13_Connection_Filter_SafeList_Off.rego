@@ -24,44 +24,57 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_2_1_13
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+import rego.v1
 
-# Required EnableSafeList setting
-required_fields := {
-    "EnableSafeList": false
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
 }
+
+# The collector sends "default_policy": null when the cmdlet returns nothing.
+# object.get() errors on null, so only read it when it's an object.
+default_policy := p if {
+    p := object.get(input, "default_policy", null)
+    is_object(p)
+} else := {}
 
 enable_safe_list := object.get(
     input,
     "enable_safe_list",
-    object.get(object.get(input, "default_policy", {}), "EnableSafeList", null)
+    object.get(default_policy, "EnableSafeList", null),
 )
 
-enable_safe_list_is_false := null if {
-    enable_safe_list == null
-} else := true if {
-    enable_safe_list == false  # Ensure EnableSafeList is False
-} else := false if {
-    enable_safe_list == true  # If EnableSafeList is True, it's non-compliant
-} else := null
+# Runs first. The setting must come back as a real true/false value.
+evidence_complete if is_boolean(enable_safe_list)
 
-result := output if {
-    compliant := enable_safe_list_is_false == true
-
-    output := {
-        "compliant": compliant,
-        "message": generate_message(enable_safe_list_is_false),
-        "affected_resources": generate_affected_resources(enable_safe_list_is_false),
-        "details": {
-            "EnableSafeList": enable_safe_list
-        }
-    }
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine the EnableSafeList status in Exchange Online Hosted Connection Filter",
+    "affected_resources": [],
+    "details": {"EnableSafeList": enable_safe_list},
+} if {
+    not evidence_complete
 }
 
-generate_message(true) := "EnableSafeList is False for Exchange Online Hosted Connection Filter"
-generate_message(false) := "EnableSafeList is not False for Exchange Online Hosted Connection Filter"
-generate_message(null) := "Unable to determine the EnableSafeList status in Exchange Online Hosted Connection Filter"
+result := {
+    "status": "passed",
+    "reason": null,
+    "message": "EnableSafeList is False for Exchange Online Hosted Connection Filter",
+    "affected_resources": [],
+    "details": {"EnableSafeList": false},
+} if {
+    enable_safe_list == false
+}
 
-generate_affected_resources(true) := []
-generate_affected_resources(false) := ["HostedConnectionFilterPolicy"]
-generate_affected_resources(null) := ["HostedConnectionFilterPolicy status unknown"]
+result := {
+    "status": "failed",
+    "reason": null,
+    "message": "EnableSafeList is not False for Exchange Online Hosted Connection Filter",
+    "affected_resources": ["HostedConnectionFilterPolicy"],
+    "details": {"EnableSafeList": true},
+} if {
+    enable_safe_list == true
+}
