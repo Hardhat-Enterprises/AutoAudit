@@ -25,6 +25,7 @@ repos:
         name: prettier (JSON, JSONC, JSON5)
         entry: prettier
         language: node
+        language_version: lts
         additional_dependencies: ['prettier@3.3.3']
         args: [--write]
         files: '\.(json|jsonc|json5)$'
