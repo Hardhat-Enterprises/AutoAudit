@@ -222,10 +222,10 @@ def main():
 
     before = list(lines)
     rows_changed, ids_in_doc = update_rows(lines, controls)
+    print_changed_rows(before, lines)
     summary_changed = update_summary(lines, controls)
     progress_changed, markers_found = update_progress(lines, controls)
     out_of_date = rows_changed or summary_changed or progress_changed
-    print_changed_rows(before, lines)
 
     if args.check:
         print("controls.md is out of date. Run this script without --check to update it."
