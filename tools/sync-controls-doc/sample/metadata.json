@@ -1,7 +1,7 @@
 {
   "benchmark": "sample",
   "controls": [
-    {"control_id": "1.1.1", "title": "Ensure sample setting A is enabled", "automation_status": "ready", "data_collector_id": "entra.sample.a", "benchmark_audit_type": "Automated", "notes": "Uses the sample A collector."},
+    {"control_id": "1.1.1", "title": "Ensure sample setting A is enabled", "automation_status": "blocked", "data_collector_id": "entra.sample.a", "benchmark_audit_type": "Automated", "notes": "Uses the sample A collector."},
     {"control_id": "1.1.2", "title": "Ensure sample setting B is reviewed", "automation_status": "deferred", "data_collector_id": "entra.sample.b", "benchmark_audit_type": "Automated", "notes": ""},
     {"control_id": "1.1.3", "title": "Ensure sample setting C is enforced", "automation_status": "blocked", "data_collector_id": "exchange.sample.c", "benchmark_audit_type": "Automated", "notes": "Needs certificate auth."},
     {"control_id": "1.1.4", "title": "Ensure sample setting D is configured", "automation_status": "blocked", "data_collector_id": "", "benchmark_audit_type": "Automated", "notes": ""},
