@@ -89,7 +89,7 @@ Every dependency you add is code you didn't write but are still responsible for.
 
 ### Automated scanning
 
-The repo runs Grype (`ci.grype.yml`) on pull requests and pushes to `main` when files change inside `frontend/`, `backend-api/`, or `engine/`, and weekly on a schedule. Grype checks dependency files — `pyproject.toml`, `requirements.txt`, and `package-lock.json` — against public vulnerability databases. Findings are uploaded to the GitHub Security tab as a SARIF report rather than blocking the build, so a flagged dependency will not fail your PR automatically — it is on you to check the Security tab and treat findings seriously rather than ignoring them because the build went green.
+The repo runs Grype (`ci.grype-whitelist.yml`) on pull requests and pushes to `main` when files change inside `frontend/`, `backend-api/`, or `engine/`, and weekly on a schedule. Grype checks dependency files — `pyproject.toml`, `requirements.txt`, `package-lock.json` and `uv.lock` — against public vulnerability databases. Critical findings that are not covered by an entry in `grype-whitelist.yaml` fail the check; the full scan is uploaded to the GitHub Security tab. See `docs/CODE_REVIEW_GUIDELINES.md` for the policy on patching versus whitelisting, and treat the non-blocking findings there seriously rather than ignoring them because the build went green.
 
 ### Adding a new dependency
 
