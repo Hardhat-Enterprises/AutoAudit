@@ -6,6 +6,7 @@ are expressly allowed with documented reason for the decision.
 
 Every entry needs vulnerability, package, severity, reason (10+ chars, not a
 placeholder) and expires (YYYY-MM-DD; a past date disables the entry).
+A missing or entirely empty grype-whitelist.yaml is a valid, empty register.
 
 Exit codes: 0 pass, 1 blocked, 2 unreadable report / invalid whitelist / bad config.
 """
@@ -83,8 +84,12 @@ else:
 try:
     with open(WHITELIST_FILE) as file:
         whitelist_document = yaml.safe_load(file)
+except FileNotFoundError:
+    whitelist_document = None
 except (OSError, yaml.YAMLError) as error:
     fail(f"cannot read {WHITELIST_FILE}: {error}")
+if whitelist_document is None:
+    whitelist_document = {"entries": []}
 if not isinstance(whitelist_document, dict) or not isinstance(
     whitelist_document.get("entries"), list
 ):

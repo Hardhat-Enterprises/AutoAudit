@@ -57,7 +57,7 @@ jobs:
           with open("grype-report.json") as f:
               report = json.load(f)
           with open("grype-whitelist.yaml") as f:
-              whitelist = yaml.safe_load(f)
+              whitelist = yaml.safe_load(f) or {"entries": []}   # missing or empty file = nothing to prune
 
           present = {
               (match["vulnerability"]["id"], match["artifact"]["name"])
