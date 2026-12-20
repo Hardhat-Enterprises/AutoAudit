@@ -26,7 +26,7 @@ entries:
     expires: 2027-01-10
   - vulnerability: CVE-2026-39892
     package: cryptography
-    severity: HIGH
+    severity: CRITICAL
     reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
     expires: 2027-01-10
   - vulnerability: CVE-2026-54058
@@ -51,7 +51,7 @@ entries:
     expires: 2027-01-10
   - vulnerability: GHSA-6q48-6c7w-9gw2
     package: certifi
-    severity: HIGH
+    severity: CRITICAL
     reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
     expires: 2027-01-10
   - vulnerability: GHSA-82r6-8w77-94w6
@@ -71,7 +71,7 @@ entries:
     expires: 2027-01-10
   - vulnerability: GHSA-p4f5-76q4-ffq7
     package: vite
-    severity: MEDIUM
+    severity: CRITICAL
     reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
     expires: 2027-01-10
   - vulnerability: GHSA-v9pv-5gc8-w2m6
