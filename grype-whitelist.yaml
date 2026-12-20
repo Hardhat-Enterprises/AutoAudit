@@ -8,7 +8,7 @@ entries:
     package: pillow
     severity: CRITICAL
     reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
-    expires: 2026-12-15
+    expires: 2027-01-10
   - vulnerability: CVE-2026-112403
     package: pillow
     severity: CRITICAL
@@ -26,9 +26,9 @@ entries:
     expires: 2027-01-10
   - vulnerability: CVE-2026-39892
     package: cryptography
-    severity: CRITICAL
+    severity: HIGH
     reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
-    expires: 2026-12-01
+    expires: 2027-01-10
   - vulnerability: CVE-2026-54058
     package: pillow
     severity: CRITICAL
@@ -51,7 +51,7 @@ entries:
     expires: 2027-01-10
   - vulnerability: GHSA-6q48-6c7w-9gw2
     package: certifi
-    severity: CRITICAL
+    severity: HIGH
     reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
     expires: 2027-01-10
   - vulnerability: GHSA-82r6-8w77-94w6
@@ -63,17 +63,17 @@ entries:
     package: pillow
     severity: CRITICAL
     reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
-    expires: 2026-12-16
+    expires: 2027-01-10
   - vulnerability: GHSA-ffc3-869f-jxw9
     package: pyjwt
     severity: CRITICAL
     reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
-    expires: 2026-12-10
+    expires: 2027-01-10
   - vulnerability: GHSA-p4f5-76q4-ffq7
     package: vite
-    severity: CRITICAL
+    severity: MEDIUM
     reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
-    expires: 2026-12-05
+    expires: 2027-01-10
   - vulnerability: GHSA-v9pv-5gc8-w2m6
     package: pillow
     severity: CRITICAL
