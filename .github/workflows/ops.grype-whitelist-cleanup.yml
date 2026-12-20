@@ -22,12 +22,12 @@ jobs:
         shell: bash
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: true
 
       - name: Set up Python
-        uses: actions/setup-python@v6.3.0
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
 
@@ -36,7 +36,7 @@ jobs:
 
       # scan-action's release pins the grype version. Keep this pin in sync with ci.grype-whitelist.yml.
       - name: Grype scan (JSON)
-        uses: anchore/scan-action@v7.4.3
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           path: '.'
           fail-build: false
