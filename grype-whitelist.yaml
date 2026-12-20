@@ -1,0 +1,26 @@
+entries:
+  - vulnerability: CVE-2026-39892
+    package: cryptography
+    severity: CRITICAL
+    reason: "test: backend-only dependency, not reachable from the API surface"
+    expires: 2026-12-31
+  - vulnerability: GHSA-p4f5-76q4-ffq7
+    package: vite
+    severity: CRITICAL
+    reason: "test: build-time dev server only, never shipped to production"
+    expires: 2026-12-31
+  - vulnerability: GHSA-ffc3-869f-jxw9
+    package: pyjwt
+    severity: CRITICAL
+    reason: "test: tokens are verified with a fixed algorithm in our code"
+    expires: 2026-12-31
+  - vulnerability: CVE-2026-112393
+    package: pillow
+    severity: CRITICAL
+    reason: "test: image parsing runs in an isolated worker with no network"
+    expires: 2026-12-31
+  - vulnerability: CVE-2026-112398
+    package: pillow
+    severity: CRITICAL
+    reason: "test: image parsing runs in an isolated worker with no network"
+    expires: 2026-12-31

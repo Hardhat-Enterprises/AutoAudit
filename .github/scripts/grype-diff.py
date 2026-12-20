@@ -182,7 +182,10 @@ try:
         package_location = (package_artifact.get("locations") or [{}])[0].get(
             "path", ""
         )
-        package_location = os.path.relpath(package_location) if package_location else ""
+        workspace = os.getcwd() + os.sep
+        if package_location.startswith(workspace):
+            package_location = package_location[len(workspace) :]
+        package_location = package_location.lstrip("/")
 
         findings.append(
             {
