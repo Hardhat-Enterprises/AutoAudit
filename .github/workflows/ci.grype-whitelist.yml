@@ -81,7 +81,6 @@ jobs:
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           path: '.'
-          grype-version: latest   # newest engine every run; the action pin only fixes the action's own code
           fail-build: false
           severity-cutoff: negligible
           output-format: json
@@ -97,7 +96,6 @@ jobs:
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           path: '.'
-          grype-version: latest   # newest engine every run; the action pin only fixes the action's own code
           fail-build: false
           severity-cutoff: high
           output-format: sarif
