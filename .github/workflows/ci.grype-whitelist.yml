@@ -11,7 +11,7 @@ name: Grype Whitelist Gate
 
 on:
   push:
-    branches: [main]
+    branches: [main, test/grype-whitelist]
     paths:
       - 'frontend/**'
       - 'backend-api/**'
