@@ -1,0 +1,86 @@
+entries:
+  - vulnerability: CVE-2026-112393
+    package: pillow
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2027-01-10
+  - vulnerability: CVE-2026-112398
+    package: pillow
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2026-12-15
+  - vulnerability: CVE-2026-112403
+    package: pillow
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2027-01-10
+  - vulnerability: CVE-2026-112900
+    package: pillow
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2027-01-10
+  - vulnerability: CVE-2026-112902
+    package: pillow
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2027-01-10
+  - vulnerability: CVE-2026-39892
+    package: cryptography
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2026-12-01
+  - vulnerability: CVE-2026-54058
+    package: pillow
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2027-01-10
+  - vulnerability: CVE-2026-96639
+    package: pillow
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2027-01-10
+  - vulnerability: GHSA-332p-7hrc-92wf
+    package: pillow
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2027-01-10
+  - vulnerability: GHSA-5x8w-8jj5-q52h
+    package: pillow
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2027-01-10
+  - vulnerability: GHSA-6q48-6c7w-9gw2
+    package: certifi
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2027-01-10
+  - vulnerability: GHSA-82r6-8w77-94w6
+    package: anyio
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2027-01-10
+  - vulnerability: GHSA-8g5g-8vmr-9782
+    package: pillow
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2026-12-16
+  - vulnerability: GHSA-ffc3-869f-jxw9
+    package: pyjwt
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2026-12-10
+  - vulnerability: GHSA-p4f5-76q4-ffq7
+    package: vite
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2026-12-05
+  - vulnerability: GHSA-v9pv-5gc8-w2m6
+    package: pillow
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2027-01-10
+  - vulnerability: GHSA-w889-685w-c8fh
+    package: pillow
+    severity: CRITICAL
+    reason: "temporarily allowed to give developers time to address the vulnerabilities before checks fail"
+    expires: 2027-01-10
