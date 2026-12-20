@@ -155,7 +155,9 @@ if not isinstance(report_matches, list):
     fail(f"{report_path} is not a Grype JSON report (no 'matches' list)")
 
 fail_on_rank = SEVERITY_RANK[fail_on_severity]
-findings = []
+# grype reports one match per lockfile, so the same vulnerability in the same package version
+# found in several places is merged into one finding that lists every path.
+findings_by_key = {}
 try:
     for report_match in report_matches:
         vulnerability = report_match["vulnerability"]
@@ -187,18 +189,33 @@ try:
             package_location = package_location[len(workspace) :]
         package_location = package_location.lstrip("/")
 
-        findings.append(
-            {
-                "id": vulnerability["id"],
-                "severity": severity,
-                "package": package_artifact["name"],
-                "version": package_artifact.get("version") or "",
-                "fix": fix_status,
-                "location": package_location,
-            }
+        if fix_status == "yes":
+            fixed_in = ", ".join(fix_information.get("versions") or []) or "yes"
+        elif fix_status == "no":
+            fixed_in = "no fix"
+        else:
+            fixed_in = "unknown"
+
+        finding_key = (
+            vulnerability["id"],
+            package_artifact["name"],
+            package_artifact.get("version") or "",
         )
+        if finding_key in findings_by_key:
+            findings_by_key[finding_key]["location"].append(package_location)
+            continue
+        findings_by_key[finding_key] = {
+            "id": vulnerability["id"],
+            "severity": severity,
+            "package": package_artifact["name"],
+            "version": package_artifact.get("version") or "",
+            "fix": fix_status,
+            "fixed_in": fixed_in,
+            "location": [package_location],
+        }
 except (KeyError, IndexError, TypeError, AttributeError) as error:
     fail(f"{report_path}: malformed Grype match ({error!r})")
+findings = list(findings_by_key.values())
 
 ##################
 # Classification
@@ -213,7 +230,8 @@ current_date = datetime.date.today()
 classified_findings = []  # (finding, verdict, verdict_note) for every finding not suppressed
 suppressed_findings = 0
 for finding in sorted(
-    findings, key=lambda f: (-SEVERITY_RANK[f["severity"]], f["id"], f["package"])
+    findings,
+    key=lambda f: (-SEVERITY_RANK[f["severity"]], f["id"], f["package"], f["version"]),
 ):
     whitelist_entry = whitelist.get((finding["id"], finding["package"]))
     whitelist_is_active = (
@@ -264,7 +282,7 @@ print(
 )
 print()
 if classified_findings:
-    print("| Verdict | ID | Severity | Fix | Package | Version | Location |")
+    print("| Verdict | ID | Severity | Fixed in | Package | Version | Location |")
     print("|---|---|---|---|---|---|---|")
     for finding, verdict, verdict_note in classified_findings:
         verdict_label = f"{verdict} ({verdict_note})" if verdict_note else verdict
@@ -272,12 +290,11 @@ if classified_findings:
             verdict_label,
             finding["id"],
             finding["severity"],
-            finding["fix"],
+            finding["fixed_in"],
             finding["package"],
             finding["version"],
-            finding["location"],
+            ", ".join(finding["location"]),
         ]
-        # A "|" inside a cell would break the table.
         print("| " + " | ".join(str(cell).replace("|", "\\|") for cell in cells) + " |")
 else:
     print(f"No findings at {fail_on_severity} or above outside the whitelist.")
