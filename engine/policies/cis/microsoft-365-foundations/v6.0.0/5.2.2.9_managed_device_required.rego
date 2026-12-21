@@ -139,7 +139,7 @@ result := {
 	"status": "passed",
 	"reason": null,
 	"message": sprintf(
-            "A managed (compliant) device is required for authentication via %d Conditional Access policy(ies), of which %s have no exclusions",
+            "A managed (compliant) device is required for authentication via %d Conditional Access policy(ies), of which %d have no exclusions",
             [count(qualifying_policies), count(clean_policies)],
         ),
     "details": details,

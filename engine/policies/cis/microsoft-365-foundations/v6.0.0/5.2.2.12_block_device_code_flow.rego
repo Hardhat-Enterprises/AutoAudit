@@ -154,7 +154,7 @@ result := {
 	"status": "passed",
 	"reason": null,
 	"message": sprintf(
-		"Device code sign-in flow is blocked via %d Conditional Access policy(ies), of which %s have no exclusions",
+		"Device code sign-in flow is blocked via %d Conditional Access policy(ies), of which %d have no exclusions",
 		[count(qualifying_policies), count(clean_policies)],
 	),
 	"details": details,

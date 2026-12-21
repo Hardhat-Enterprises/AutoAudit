@@ -98,7 +98,7 @@ result := {
 result := {
 	"status": "indeterminate",
 	"reason": "needs_review",
-	"message": sprintf("Only directory sync account(s) are not MFA capable (%d); confirm they are expected", [count(not_capable_users)]),
+	"message": sprintf("Only directory sync account(s) are not MFA capable (%d); please verify whether they are exempt.", [count(not_capable_users)]),
 	"details": details,
 } if {
 	evidence_complete
