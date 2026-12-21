@@ -1,0 +1,21 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.15",
+  "scenario": "Microsoft defaults: no limits, BlockUserForToday, no recipients",
+  "input": {
+    "default_policy": {
+      "Identity": "Default",
+      "IsDefault": true,
+      "RecipientLimitExternalPerHour": 0,
+      "RecipientLimitInternalPerHour": 0,
+      "RecipientLimitPerDay": 0,
+      "ActionWhenThresholdReached": "BlockUserForToday",
+      "NotifyOutboundSpamRecipients": []
+    }
+  },
+  "expected": {
+    "compliant": false
+  }
+}

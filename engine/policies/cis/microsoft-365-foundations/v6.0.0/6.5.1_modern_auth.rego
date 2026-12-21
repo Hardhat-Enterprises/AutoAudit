@@ -19,21 +19,42 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_6_5_1
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+    is_boolean(input.oauth_enabled)
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine modern authentication status",
+    "details": {"evidence_available": false},
+} if {
+    not evidence_complete
+}
 
 result := output if {
+    evidence_complete
     oauth_enabled := input.oauth_enabled
 
     # Compliant when OAuth authentication is enabled
     compliant := oauth_enabled == true
 
     output := {
-        "compliant": compliant,
+        "status": status_for(compliant),
+        "reason": null,
         "message": generate_message(oauth_enabled),
         "affected_resources": generate_affected_resources(compliant),
-        "details": {
-            "oauth2_client_profile_enabled": oauth_enabled
-        }
+        "details": {"oauth2_client_profile_enabled": oauth_enabled},
     }
 }
 
@@ -45,11 +66,6 @@ generate_message(oauth_enabled) := msg if {
 generate_message(oauth_enabled) := msg if {
     oauth_enabled == false
     msg := "Modern authentication (OAuth 2.0) is disabled for Exchange Online"
-}
-
-generate_message(oauth_enabled) := msg if {
-    oauth_enabled == null
-    msg := "Unable to determine modern authentication status"
 }
 
 generate_affected_resources(true) := []

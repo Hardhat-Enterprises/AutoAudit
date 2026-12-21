@@ -9,19 +9,19 @@ test_compliant_expiration_required_at_30_days if {
 		"external_user_expiration_required": true,
 		"external_user_expire_in_days": 30,
 	}
-	result.compliant == true
+	result.status == "passed"
 	contains(result.message, "expire automatically within 30 days")
 }
 
-# --- Compliant: fewer than 30 days is also compliant (30 "or less", per CIS) ---
+# --- Unavailable: SharePoint's minimum is 30 days, so 14 can't be the real setting ---
 
-test_compliant_expiration_required_under_30_days if {
+test_day_count_below_sharepoint_minimum_is_unavailable if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_7_2_9.result with input as {
 		"external_user_expiration_required": true,
 		"external_user_expire_in_days": 14,
 	}
-	result.compliant == true
-	contains(result.message, "expire automatically within 30 days")
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 }
 
 # --- Non-compliant: expiration not required at all (tenant default) ---
@@ -31,7 +31,7 @@ test_non_compliant_expiration_not_required if {
 		"external_user_expiration_required": false,
 		"external_user_expire_in_days": 60,
 	}
-	result.compliant == false
+	result.status == "failed"
 	contains(result.message, "not set to expire")
 	result.details.external_user_expire_in_days == 60
 }
@@ -43,7 +43,7 @@ test_non_compliant_over_30_days if {
 		"external_user_expiration_required": true,
 		"external_user_expire_in_days": 60,
 	}
-	result.compliant == false
+	result.status == "failed"
 }
 
 test_non_compliant_31_days_just_over_limit if {
@@ -51,24 +51,26 @@ test_non_compliant_31_days_just_over_limit if {
 		"external_user_expiration_required": true,
 		"external_user_expire_in_days": 31,
 	}
-	result.compliant == false
+	result.status == "failed"
 }
 
 # --- Non-compliant: expiration required but day count missing ---
 
-test_non_compliant_days_missing if {
+test_unable_to_determine_when_days_missing if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_7_2_9.result with input as {
 		"external_user_expiration_required": true,
 	}
-	result.compliant == false
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 	result.details.external_user_expire_in_days == null
 }
 
-# --- Fail closed: no evidence at all ---
+# --- Evidence unavailable: no evidence at all ---
 
 test_unable_to_determine_when_missing if {
 	result := data.cis.microsoft_365_foundations.v6_0_0.control_7_2_9.result with input as {}
-	result.compliant == false
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 	result.message == "Unable to determine guest access expiration configuration"
 }
 
@@ -77,6 +79,7 @@ test_unable_to_determine_when_flag_null if {
 		"external_user_expiration_required": null,
 		"external_user_expire_in_days": 30,
 	}
-	result.compliant == false
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 	result.message == "Unable to determine guest access expiration configuration"
 }

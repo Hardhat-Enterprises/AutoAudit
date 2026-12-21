@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.3.5",
+  "scenario": "Failed",
+  "input": {
+    "privileged_role_admin_approval_required": false
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

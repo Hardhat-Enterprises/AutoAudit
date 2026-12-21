@@ -1,0 +1,16 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.3.9",
+  "scenario": "Default OWA policy and tenant both allow Bookings",
+  "input": {
+    "default_policy_bookings_mailbox_creation_enabled": true,
+    "bookings_enabled": true,
+    "policies_with_bookings": ["OwaMailboxPolicy-Default"],
+    "total_policies": 1
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.4.4",
+  "scenario": "Zero-hour auto purge disabled for Teams",
+  "input": {
+    "teams_protection_policy": {
+      "ZapEnabled": false
+    },
+    "zap_enabled": false
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

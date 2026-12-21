@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "7.3.1",
+  "scenario": "Passed",
+  "input": {
+    "disallow_infected_file_download": true
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

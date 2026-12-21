@@ -1,0 +1,11 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.15",
+  "scenario": "default_policy missing",
+  "input": {},
+  "expected": {
+    "compliant": false
+  }
+}

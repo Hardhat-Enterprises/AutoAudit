@@ -1,0 +1,22 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.10",
+  "scenario": "Domain's DMARC policy is p=none",
+  "input": {
+    "domains": [
+      {
+        "domain": "contoso.com",
+        "is_verified": true,
+        "spf_record": null,
+        "spf_error": null,
+        "dmarc_record": "v=DMARC1; p=none",
+        "dmarc_error": null
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

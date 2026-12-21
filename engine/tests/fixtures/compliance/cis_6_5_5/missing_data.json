@@ -1,0 +1,12 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.5.5",
+  "scenario": "Missing data",
+  "input": {},
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

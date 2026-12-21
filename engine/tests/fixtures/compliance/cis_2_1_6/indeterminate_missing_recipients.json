@@ -1,0 +1,16 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.6",
+  "scenario": "Indeterminate missing recipients",
+  "input": {
+    "bcc_suspicious_outbound_mail": true,
+    "notify_outbound_spam": true,
+    "default_policy": {}
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

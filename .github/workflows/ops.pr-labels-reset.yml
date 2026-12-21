@@ -30,6 +30,8 @@ on:
         description: 'Required when dry_run is unchecked: type RESET exactly to allow real changes.'
         required: false
 
+permissions: {} # least privilege: no default access; each job requests what it needs
+
 jobs:
   reset:
     runs-on: ubuntu-latest

@@ -6,6 +6,8 @@ import {
   login,
   getCurrentUser,
   getSettings,
+  getScan,
+  getScans,
 } from "./client";
 
 // Builds a minimal fetch Response mock for a given status and body.
@@ -206,5 +208,54 @@ describe("fetchWithAuth 204 No Content handling", () => {
 
     const result = await getSettings("token");
     expect(result).toBeUndefined();
+  });
+});
+describe("scan status compatibility", () => {
+  beforeEach(() => vi.stubGlobal("fetch", vi.fn()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("includes both new counts in the scan list's skipped total", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      mockResponse(200, [
+        {
+          id: 42,
+          skipped_count: 1,
+          indeterminate_count: 2,
+          not_assessable_count: 3,
+        },
+        { id: 43, skipped_count: 4 },
+      ]),
+    );
+
+    const scans = await getScans("token");
+
+    expect(
+      scans.map((scan: { skipped_count: number }) => scan.skipped_count),
+    ).toEqual([6, 4]);
+  });
+
+  it("maps both new result statuses to skipped in scan detail", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      mockResponse(200, {
+        id: 42,
+        skipped_count: 1,
+        indeterminate_count: 1,
+        not_assessable_count: 1,
+        results: [
+          { id: 1, status: "indeterminate" },
+          { id: 2, status: "not_assessable" },
+          { id: 3, status: "passed" },
+        ],
+      }),
+    );
+
+    const scan = await getScan("token", 42);
+
+    expect(scan.skipped_count).toBe(3);
+    expect(scan.results).toEqual([
+      { id: 1, status: "skipped" },
+      { id: 2, status: "skipped" },
+      { id: 3, status: "passed" },
+    ]);
   });
 });

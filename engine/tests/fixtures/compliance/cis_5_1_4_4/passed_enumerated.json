@@ -1,0 +1,14 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.4.4",
+  "scenario": "Passed enumerated",
+  "input": {
+    "local_admin_registering_users_type": "#microsoft.graph.enumeratedDeviceRegistrationMembership",
+    "enable_global_admins": true
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

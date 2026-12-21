@@ -91,6 +91,8 @@ Every dependency you add is code you didn't write but are still responsible for.
 
 The repo runs Grype (`ci.grype-whitelist.yml`) on pull requests and pushes to `main` when files change inside `frontend/`, `backend-api/`, or `engine/`, and weekly on a schedule. Grype checks dependency files — `pyproject.toml`, `requirements.txt`, `package-lock.json` and `uv.lock` — against public vulnerability databases. Critical findings that are not covered by an entry in `grype-whitelist.yaml` fail the check; the full scan is uploaded to the GitHub Security tab. See `docs/CODE_REVIEW_GUIDELINES.md` for the policy on patching versus whitelisting, and treat the non-blocking findings there seriously rather than ignoring them because the build went green.
 
+Dependency review separately checks dependency changes on every PR and fails on introduced high or critical vulnerabilities. See [Dependency checks and automatic updates](sca-setup.md) for triggers, thresholds, and failure guidance.
+
 ### Adding a new dependency
 
 Before adding a new package:
@@ -108,7 +110,7 @@ Keep dependency files current rather than letting them drift:
 
 ### A note on Dependabot
 
-Dependabot is currently paused on this repo (`open-pull-requests-limit` set to 0) because the volume of automatic update PRs became difficult to review individually. This means dependency updates are currently a manual responsibility rather than something automation handles for you — don't assume dependencies are being kept current in the background.
+Routine Dependabot version-update PRs are paused for the configured `uv`, `pip`, `npm`, and GitHub Actions entries (`open-pull-requests-limit: 0`). Docker updates remain configured monthly for `backend-api`, `engine`, `frontend`, and `security`. The zero limits do not disable Dependabot security updates; those depend on repository settings. Contributors should still check dependency health and review update PRs. See the [SCA setup page](sca-setup.md#dependabot-propose-dependency-updates) for the full configuration.
 
 ### Why this matters
 

@@ -20,21 +20,52 @@ import rego.v1
 
 recommended_maximum := 20
 
+evidence := input if is_object(input) else := {}
+
+default result := {
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
+}
+
+evidence_complete if is_number(object.get(evidence, "user_device_quota", null))
+
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": message,
+	"details": {
+		"evidence_available": false,
+		"user_device_quota": object.get(evidence, "user_device_quota", null),
+		"recommended_maximum": recommended_maximum,
+	},
+} if {
+	not evidence_complete
+}
+
+status_for(true) := "passed"
+
+status_for(false) := "failed"
+
 default compliant := false
 
 compliant if {
-	input.user_device_quota != null
-	is_number(input.user_device_quota)
-	input.user_device_quota <= recommended_maximum
+	evidence.user_device_quota != null
+	is_number(evidence.user_device_quota)
+	evidence.user_device_quota <= recommended_maximum
 }
 
 result := {
-	"compliant": compliant,
+	"status": status_for(compliant),
+	"reason": null,
 	"message": message,
 	"details": {
-		"user_device_quota": object.get(input, "user_device_quota", null),
+		"user_device_quota": object.get(evidence, "user_device_quota", null),
 		"recommended_maximum": recommended_maximum,
 	},
+} if {
+	evidence_complete
 }
 
 message := "Maximum devices per user is within the CIS recommended limit" if {
@@ -42,16 +73,16 @@ message := "Maximum devices per user is within the CIS recommended limit" if {
 }
 
 message := "Maximum devices per user exceeds the CIS recommended limit" if {
-	input.user_device_quota != null
-	is_number(input.user_device_quota)
-	input.user_device_quota > recommended_maximum
+	evidence.user_device_quota != null
+	is_number(evidence.user_device_quota)
+	evidence.user_device_quota > recommended_maximum
 }
 
 message := "Unable to determine maximum devices per user" if {
-	object.get(input, "user_device_quota", null) == null
+	object.get(evidence, "user_device_quota", null) == null
 }
 
 message := "Maximum devices per user value is invalid" if {
-	input.user_device_quota != null
-	not is_number(input.user_device_quota)
+	evidence.user_device_quota != null
+	not is_number(evidence.user_device_quota)
 }

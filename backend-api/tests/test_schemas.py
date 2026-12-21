@@ -105,6 +105,7 @@ def test_scan_schemas() -> None:
         scan_id=1,
         control_id="CIS-1.1.1",
         status="passed",
+        reason=None,
         message=None,
         evidence=None,
         created_at=now,
@@ -129,6 +130,8 @@ def test_scan_schemas() -> None:
         failed_count=1,
         skipped_count=0,
         error_count=0,
+        indeterminate_count=0,
+        not_assessable_count=0,
         notes=None,
         results=[result],
     )
@@ -149,6 +152,8 @@ def test_scan_schemas() -> None:
         failed_count=1,
         skipped_count=0,
         error_count=0,
+        indeterminate_count=0,
+        not_assessable_count=0,
     )
     assert listed.id == 1
     created = ScanCreatedResponse(id=1, status="pending", message="queued")
@@ -167,6 +172,8 @@ def test_scan_schemas() -> None:
         failed_count=1,
         skipped_count=0,
         error_count=0,
+        indeterminate_count=0,
+        not_assessable_count=0,
         categories=[
             ControlCategoryBreakdown(
                 category="1",
@@ -175,6 +182,8 @@ def test_scan_schemas() -> None:
                 failed=1,
                 skipped=0,
                 error=0,
+                indeterminate=0,
+                not_assessable=0,
             )
         ],
     )
@@ -330,3 +339,97 @@ def test_control_verification_template_schemas() -> None:
     )
     assert read.id == 1
     assert read.evidence_type == "screenshot"
+
+
+@pytest.mark.parametrize(
+    "account_id",
+    [
+        "abcdefghijkl",
+        "12345678901a",
+        "12345678901",
+        "1234567890123",
+        "1234 5678901",
+        "１２３４５６７８９０１２",
+        "",
+    ],
+)
+def test_aws_create_rejects_invalid_account_id(account_id: str) -> None:
+    with pytest.raises(ValidationError, match="account_id"):
+        AWSConnectionCreate(
+            name="Prod AWS",
+            account_id=account_id,
+            access_key_id="AKIAEXAMPLE",
+            secret_access_key="secret",  # pragma: allowlist secret
+        )
+
+
+@pytest.mark.parametrize(
+    "account_id",
+    [
+        "abcdefghijkl",
+        "12345678901a",
+        "12345678901",
+        "1234567890123",
+        "1234 5678901",
+        "１２３４５６７８９０１２",
+        "",
+    ],
+)
+def test_aws_update_rejects_invalid_account_id(account_id: str) -> None:
+    with pytest.raises(ValidationError, match="account_id"):
+        AWSConnectionUpdate(account_id=account_id)
+
+
+@pytest.mark.parametrize(
+    "account_id",
+    ["123456789012", "012345678901"],
+)
+def test_aws_create_accepts_valid_account_id(account_id: str) -> None:
+    connection = AWSConnectionCreate(
+        name="Prod AWS",
+        account_id=account_id,
+        access_key_id="AKIAEXAMPLE",
+        secret_access_key="secret",  # pragma: allowlist secret
+    )
+    assert connection.account_id == account_id
+
+
+@pytest.mark.parametrize(
+    "account_id",
+    ["123456789012", "012345678901"],
+)
+def test_aws_update_accepts_valid_account_id(account_id: str) -> None:
+    connection = AWSConnectionUpdate(account_id=account_id)
+    assert connection.account_id == account_id
+
+
+def test_aws_update_account_id_is_optional() -> None:
+    connection = AWSConnectionUpdate(name="Updated AWS")
+    assert connection.account_id is None
+
+
+def test_aws_create_requires_account_id() -> None:
+    with pytest.raises(ValidationError, match="account_id"):
+        AWSConnectionCreate(
+            name="Prod AWS",
+            access_key_id="AKIAEXAMPLE",
+            secret_access_key="secret",  # pragma: allowlist secret
+        )
+
+
+def test_aws_read_preserves_legacy_account_id() -> None:
+    now = datetime.utcnow()
+
+    connection = AWSConnectionRead(
+        id=1,
+        user_id=1,
+        name="Legacy AWS",
+        account_id="abcdefghijkl",
+        access_key_id="AKIAEXAMPLE",
+        region="us-east-1",
+        is_active=True,
+        created_at=now,
+        updated_at=now,
+    )
+
+    assert connection.account_id == "abcdefghijkl"

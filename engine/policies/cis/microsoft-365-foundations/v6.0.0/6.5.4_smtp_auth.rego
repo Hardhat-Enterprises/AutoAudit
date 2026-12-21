@@ -19,21 +19,42 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_6_5_4
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+default result := {
+    "status": null,
+    "reason": null,
+    "message": "Unable to evaluate this control",
+    "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+    is_boolean(input.smtp_client_authentication_disabled)
+}
+
+result := {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable",
+    "message": "Unable to determine SMTP AUTH status",
+    "details": {"evidence_available": false},
+} if {
+    not evidence_complete
+}
 
 result := output if {
+    evidence_complete
     smtp_auth_disabled := input.smtp_client_authentication_disabled
 
     # Compliant when SMTP client authentication is disabled
     compliant := smtp_auth_disabled == true
 
     output := {
-        "compliant": compliant,
+        "status": status_for(compliant),
+        "reason": null,
         "message": generate_message(smtp_auth_disabled),
         "affected_resources": generate_affected_resources(compliant),
-        "details": {
-            "smtp_client_authentication_disabled": smtp_auth_disabled
-        }
+        "details": {"smtp_client_authentication_disabled": smtp_auth_disabled},
     }
 }
 
@@ -45,11 +66,6 @@ generate_message(smtp_auth_disabled) := msg if {
 generate_message(smtp_auth_disabled) := msg if {
     smtp_auth_disabled == false
     msg := "SMTP AUTH is enabled at the organization level"
-}
-
-generate_message(smtp_auth_disabled) := msg if {
-    smtp_auth_disabled == null
-    msg := "Unable to determine SMTP AUTH status"
 }
 
 generate_affected_resources(true) := []

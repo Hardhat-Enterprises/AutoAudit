@@ -1,0 +1,16 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.3.4",
+  "scenario": "Trials are enabled and the Office Store setting is missing - the known failure is reported",
+  "input": {
+    "is_office_store_enabled": null,
+    "is_app_and_services_trial_enabled": true,
+    "user_owned_apps_enabled": true,
+    "collector_error": null
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

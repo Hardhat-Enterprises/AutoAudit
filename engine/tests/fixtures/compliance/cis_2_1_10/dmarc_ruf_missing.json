@@ -1,0 +1,22 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.10",
+  "scenario": "Record has no ruf tag",
+  "input": {
+    "domains": [
+      {
+        "domain": "contoso.com",
+        "is_verified": true,
+        "spf_record": null,
+        "spf_error": null,
+        "dmarc_record": "v=DMARC1; p=reject; rua=mailto:dmarc@contoso.com",
+        "dmarc_error": null
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

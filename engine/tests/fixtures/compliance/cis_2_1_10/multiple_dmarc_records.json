@@ -1,0 +1,22 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.10",
+  "scenario": "_dmarc has two DMARC records, so none applies",
+  "input": {
+    "domains": [
+      {
+        "domain": "contoso.com",
+        "is_verified": true,
+        "spf_record": null,
+        "spf_error": null,
+        "dmarc_record": null,
+        "dmarc_error": "Multiple DMARC records"
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

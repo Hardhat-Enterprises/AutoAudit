@@ -1,0 +1,22 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.8",
+  "scenario": "SPF record starts with v=spf10, not v=spf1",
+  "input": {
+    "domains": [
+      {
+        "domain": "contoso.com",
+        "is_verified": true,
+        "spf_record": "v=spf10 include:spf.protection.outlook.com -all",
+        "spf_error": null,
+        "dmarc_record": null,
+        "dmarc_error": null
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

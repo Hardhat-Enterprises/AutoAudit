@@ -1,0 +1,37 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.2.2",
+  "scenario": "Grant is MFA OR a compliant device",
+  "input": {
+    "policies_requiring_mfa": [
+      {
+        "id": "policy-001",
+        "displayName": "Require MFA for all users",
+        "state": "enabled",
+        "conditions": {
+          "users": {
+            "includeUsers": ["All"],
+            "excludeUsers": [],
+            "excludeGroups": [],
+            "excludeRoles": [],
+            "excludeGuestsOrExternalUsers": null
+          },
+          "applications": {
+            "includeApplications": ["All"],
+            "excludeApplications": []
+          },
+          "locations": null
+        },
+        "grantControls": {
+          "operator": "OR",
+          "builtInControls": ["mfa", "compliantDevice"]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

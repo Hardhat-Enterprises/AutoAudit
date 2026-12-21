@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.4.2",
+  "scenario": "Maximum devices per user set to 20",
+  "input": {
+    "user_device_quota": 20
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

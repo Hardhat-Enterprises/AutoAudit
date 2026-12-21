@@ -65,6 +65,13 @@ Two workflows manage dependency vulnerabilities.
 
 Runs on pull requests and pushes to `main` when `frontend/`, `backend-api/`, `engine/`, the
 whitelist, the gate script or the workflow itself change, and weekly on Thursdays 20:37 UTC.
+`fail-build: false` allows the scan to defer to the `grype-diff.py` script for decision to
+PASS or FAIL.
+The [Grype verification write-up](26T3-DEV-BH-002_grype-verification.md), updated 25 November
+2026, records that Grype is not a required status check on `main`, so its red result does not
+block merging.
+
+See [Dependency checks and automatic updates](sca-setup.md) for Grype, dependency review, Dependabot schedules, and how to read a failure.
 
 1. Grype (via `anchore/scan-action` - pinned version should be regularly updated and kept
    in sync in both grype CI workflows for consistency) scans the repository and writes a

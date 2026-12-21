@@ -1,0 +1,24 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.9",
+  "scenario": "DKIM disabled for a domain",
+  "input": {
+    "dkim_configs": [
+      {
+        "Domain": "contoso.com",
+        "Status": "Valid",
+        "Enabled": true
+      },
+      {
+        "Domain": "fabrikam.com",
+        "Status": "Valid",
+        "Enabled": false
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.6.2",
+  "scenario": "Passed most restrictive",
+  "input": {
+    "guest_user_role_id": "2af84b1e-32c8-42b7-82bc-daa82404023b"
+  },
+  "expected": {
+    "status": "passed"
+  }
+}

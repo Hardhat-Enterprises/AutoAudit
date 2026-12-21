@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v3.1.0",
+  "control_id": "1.1.3",
+  "scenario": "Two global administrators and the collector set error to null",
+  "input": {
+    "global_admin_count": 2,
+    "global_admins": [],
+    "error": null
+  },
+  "expected": {
+    "compliant": true
+  }
+}

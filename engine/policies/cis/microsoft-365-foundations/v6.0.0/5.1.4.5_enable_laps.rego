@@ -12,33 +12,48 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_5_1_4_5
 
+import rego.v1
+
 default result := {
-	"compliant": false,
-	"message": "Unable to determine whether LAPS is enabled",
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
 	"details": {},
 }
 
-compliant if {
-	input.laps_enabled == true
+value := object.get(input, "laps_enabled", null)
+
+# Runs first. The setting must come back as a real true/false value.
+evidence_complete if is_boolean(value)
+
+details := {
+	"laps_enabled": value,
+	"local_admin_password_settings": object.get(input, "local_admin_password_settings", null),
 }
 
-compliant_value if {
-	compliant
-} else := false
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": "Unable to determine whether LAPS is enabled",
+	"details": {"laps_enabled": value},
+} if {
+	not evidence_complete
+}
 
-msg := "Microsoft Entra Local Administrator Password Solution (LAPS) is enabled" if {
-	input.laps_enabled == true
-} else := "Microsoft Entra Local Administrator Password Solution (LAPS) is not enabled" if {
-	input.laps_enabled == false
-} else := "Unable to determine whether LAPS is enabled"
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": "Microsoft Entra Local Administrator Password Solution (LAPS) is enabled",
+	"details": details,
+} if {
+	value == true
+}
 
-result := output if {
-	output := {
-		"compliant": compliant_value,
-		"message": msg,
-		"details": {
-			"laps_enabled": input.laps_enabled,
-			"local_admin_password_settings": input.local_admin_password_settings,
-		},
-	}
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": "Microsoft Entra Local Administrator Password Solution (LAPS) is not enabled",
+	"details": details,
+} if {
+	value == false
 }

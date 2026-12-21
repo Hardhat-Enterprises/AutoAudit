@@ -1,0 +1,21 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.15",
+  "scenario": "Default policy at the CIS limits with BlockUser and a recipient",
+  "input": {
+    "default_policy": {
+      "Identity": "Default",
+      "IsDefault": true,
+      "RecipientLimitExternalPerHour": 500,
+      "RecipientLimitInternalPerHour": 1000,
+      "RecipientLimitPerDay": 1000,
+      "ActionWhenThresholdReached": "BlockUser",
+      "NotifyOutboundSpamRecipients": ["secops@contoso.com"]
+    }
+  },
+  "expected": {
+    "compliant": true
+  }
+}

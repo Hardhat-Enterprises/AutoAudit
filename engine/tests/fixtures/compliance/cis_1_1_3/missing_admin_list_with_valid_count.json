@@ -8,6 +8,6 @@
     "global_admin_count": 3
   },
   "expected": {
-    "compliant": true
+    "status": "passed"
   }
 }

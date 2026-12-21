@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.4.4",
+  "scenario": "Indeterminate null",
+  "input": {
+    "local_admin_registering_users_type": null,
+    "enable_global_admins": null
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

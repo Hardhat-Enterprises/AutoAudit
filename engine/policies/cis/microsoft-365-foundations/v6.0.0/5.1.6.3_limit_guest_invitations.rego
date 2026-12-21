@@ -19,26 +19,48 @@ package cis.microsoft_365_foundations.v6_0_0.control_5_1_6_3
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Unable to determine allowInvitesFrom",
-  "details": {},
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
 }
 
-compliant_value := true if { input.allow_invites_from == "adminsAndGuestInviters" } else := false if { true }
+allow_invites_from := object.get(input, "allow_invites_from", null)
 
-msg := "Guest invitations are limited to admins and Guest Inviter role (allowInvitesFrom=adminsAndGuestInviters)" if { input.allow_invites_from == "adminsAndGuestInviters" } else := sprintf("Guest invitations are not sufficiently restricted (allowInvitesFrom=%v)", [input.allow_invites_from]) if { input.allow_invites_from != null; input.allow_invites_from != "adminsAndGuestInviters" } else := "Unable to determine allowInvitesFrom" if { input.allow_invites_from == null } else := "Unable to determine allowInvitesFrom" if { true }
-
-result := out if {
-  v := input.allow_invites_from
-
-  # Expected: only admins and Guest Inviter role can invite
-
-  out := {
-    "compliant": compliant_value,
-    "message": msg,
-    "details": {
-      "allow_invites_from": v,
-    },
-  }
+# Runs first. The setting must come back as a non-empty string.
+evidence_complete if {
+	is_string(allow_invites_from)
+	trim_space(allow_invites_from) != ""
 }
 
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": "Unable to determine allowInvitesFrom",
+	"details": {"allow_invites_from": allow_invites_from},
+} if {
+	not evidence_complete
+}
+
+# Expected: only admins and the Guest Inviter role can invite, or something
+# more restrictive. "none" (nobody can invite) is the most restrictive setting.
+compliant_values := {"adminsAndGuestInviters", "none"}
+
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": sprintf("Guest invitations are limited to admins and Guest Inviter role or more restrictive (allowInvitesFrom=%v)", [allow_invites_from]),
+	"details": {"allow_invites_from": allow_invites_from},
+} if {
+	allow_invites_from in compliant_values
+}
+
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": sprintf("Guest invitations are not sufficiently restricted (allowInvitesFrom=%v)", [allow_invites_from]),
+	"details": {"allow_invites_from": allow_invites_from},
+} if {
+	evidence_complete
+	not allow_invites_from in compliant_values
+}
