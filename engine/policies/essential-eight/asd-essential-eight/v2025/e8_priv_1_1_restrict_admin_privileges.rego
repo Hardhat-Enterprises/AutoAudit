@@ -62,7 +62,7 @@ synced_accounts := [a |
     a.on_premises_sync_enabled == true
 ]
 
-# The two paths to failure, which are checked together so a tenant that breaks both only gets one result.
+# Two paths to failure, which are checked together so a tenant only ever gets one result.
 # They default to false so that they are always defined when used as values in details below.
 default synced_present := false
 default threshold_exceeded := false
@@ -103,7 +103,10 @@ result := {
 result := {
 	"status": "passed",
 	"reason": null,
-	"message": sprintf("Privileged access appears appropriately restricted: %d admin account(s) found, all cloud-only", [admin_count]),
+	"message": sprintf(
+		"The tenant passes AutoAudit's automated checks: %d admin account(s) found, all cloud-only. Full Essential Eight compliance should be verified manually based on your business's circumstances",
+		[admin_count]
+	),
 	"details": details,
 } if {
 	evidence_complete
@@ -114,7 +117,10 @@ result := {
 result := {
 	"status": "failed",
 	"reason": null,
-	"message": concat("; ", failure_reasons),
+	"message": sprintf(
+		"The tenant does not meet AutoAudit's automated checks: %s. Full Essential Eight compliance should be verified manually based on your business's circumstances.",
+		[concat("; ", failure_reasons)]
+	),
 	"details": details,
 } if {
 	evidence_complete

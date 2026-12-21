@@ -331,7 +331,7 @@
         "RoleManagement.Read.Directory",
         "User.Read.All"
       ],
-      "notes": "Results: indeterminate/evidence_unavailable when the admin list or an account's on_premises_sync_enabled value can't be read; passed when all admins are cloud-only and within the threshold; failed for synced admins, too many admins, or both. 12 opa tests. Research basis: 26T1-SEC-EG-002 and 26T1-SEC-EG-004."
+      "notes": "Results: indeterminate/evidence_unavailable when the admin list or an account's on_premises_sync_enabled value can't be read; passed when all admins are cloud-only and within the threshold; failed for synced admins, too many admins, or both. 12 opa tests. Pass/fail criteria are our decision, not E8's. Research basis: 26T1-SEC-EG-002 and 26T1-SEC-EG-004."
     },
     {
       "control_id": "E8-UAH-2.1",
