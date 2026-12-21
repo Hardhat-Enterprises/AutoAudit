@@ -26,10 +26,9 @@ findings; do not disable the check to hide a failure.
 
 ## Relationship to Grype
 
-Dependency review compares the PR's dependency changes. Grype in
-`.github/workflows/ci.grype.yml` scans the repository's broader dependency state
-and uploads security findings. Neither replaces the other. This change leaves
-Grype unchanged.
+Grype in `.github/workflows/ci.grype-whitelist.yml` scans the repository's broader
+dependency state, fails the run on critical findings that `grype-whitelist.yaml`
+does not cover, and uploads every finding to the Security tab.
 
 ## Testing
 

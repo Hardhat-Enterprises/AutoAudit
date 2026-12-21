@@ -1,0 +1,119 @@
+name: Grype Whitelist Gate
+
+# Scans with grype and fails on findings not explicitly allowed by grype-whitelist.yaml
+#
+# Whitelist entry template, all fields required:
+#   vulnerability: grype's vulnerability id
+#   package: name of relevant package (grype name)
+#   severity: severity at acceptance (if grype escalates the finding, it will fail again)
+#   reason: why it is accepted (10+ chars, should not be a placeholder)
+#   expires: YYYY-MM-DD (after this date, it will fail again)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'backend-api/**'
+      - 'engine/**'
+      - 'grype-whitelist.yaml'
+      - '.github/scripts/grype-diff.py'
+      - '.github/workflows/ci.grype-whitelist.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'backend-api/**'
+      - 'engine/**'
+      - 'grype-whitelist.yaml'
+      - '.github/scripts/grype-diff.py'
+      - '.github/workflows/ci.grype-whitelist.yml'
+  schedule:
+    - cron: '37 20 * * 4'   # Thursdays 20:37 UTC, matching old workflow
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grype-whitelist-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Whitelist gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write   # for SARIF upload to the Security tab
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Findings at this severity or above fail (subject to ALLOW_UNFIXED): NEGLIGIBLE | LOW | MEDIUM | HIGH | CRITICAL
+      FAIL_ON_SEVERITY: CRITICAL
+      # Grype may reports findings with 'fixable' state flag, this env can be set to only WARN instead of failing
+      # none | HIGH | CRITICAL | HIGH,CRITICAL
+      # none will FAIL on all (fixable and unfixable)
+      # HIGH will WARN on unfixable HIGH, but FAIL on all CRITICAL
+      # CRITICAL will WARN on unfixable CRITICAL but FAIL on all HIGH
+      # HIGH,CRITICAL will WARN on unfixable CRITICAL or HIGH
+      ALLOW_UNFIXED: none
+      # false = whitelisted findings are gated too: true | false
+      IGNORE_WHITELISTED: true
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+
+      - name: Install PyYAML
+        run: python3 -m pip install --disable-pip-version-check pyyaml==6.0.2
+
+      # scan-action's release pins the grype version (v7.4.3 ships grype v0.122.1).
+      # Keep it in sync with ops.grype-whitelist-cleanup.yml.
+      # This step creates a full grype report, the gate logic is handled separately
+      - name: Grype scan (JSON)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          path: '.'
+          fail-build: false
+          severity-cutoff: negligible
+          output-format: json
+          output-file: grype-report.json
+
+      - name: Gate
+        run: python3 .github/scripts/grype-diff.py grype-report.json | tee -a grype-gate-report.md "$GITHUB_STEP_SUMMARY"
+
+      # This step is separate to the gate!
+      # It creates a security report (at severity cutoff) for the GH Security tab only.
+      - name: Grype scan (SARIF, all severities)
+        if: always()
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          path: '.'
+          fail-build: false
+          severity-cutoff: high
+          output-format: sarif
+          output-file: grype-full.sarif
+
+      - name: Upload SARIF to the Security tab
+        if: always()
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: grype-full.sarif
+          category: grype
+
+      - name: Upload report artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grype-whitelist-report
+          retention-days: 30
+          path: |
+            grype-report.json
+            grype-gate-report.md

@@ -59,15 +59,72 @@ The `security/` directory contains the TPRM Scanner from T2 2025 and is no longe
 
 ## Grype Dependency Scan
 
-**`ci.grype.yml`** triggers on PRs and pushes to `main` when files change inside `frontend/**`, `backend-api/**`, or `engine/**`, and on a weekly schedule.
+Two workflows manage dependency vulnerabilities.
 
-Grype walks the repo and checks dependency files (`pyproject.toml`, `requirements.txt`, `package-lock.json`) against public vulnerability databases without needing a Docker build. Results upload to the GitHub Security tab as a SARIF report.
+### `ci.grype-whitelist.yml` — the gate
 
-`fail-build: true` and `severity-cutoff: critical` make critical findings fail the scan. The [Grype verification write-up](26T3-DEV-BH-002_grype-verification.md), updated 25 November 2026, records that Grype is not a required status check on `main`, so its red result does not block merging.
+Runs on pull requests and pushes to `main` when `frontend/`, `backend-api/`, `engine/`, the
+whitelist, the gate script or the workflow itself change, and weekly on Thursdays 20:37 UTC.
+`fail-build: false` allows the scan to defer to the `grype-diff.py` script for decision to
+PASS or FAIL.
+The [Grype verification write-up](26T3-DEV-BH-002_grype-verification.md), updated 25 November
+2026, records that Grype is not a required status check on `main`, so its red result does not
+block merging.
 
 See [Dependency checks and automatic updates](sca-setup.md) for Grype, dependency review, Dependabot schedules, and how to read a failure.
 
-Note: the Security tab upload requires GitHub Advanced Security, which is free for public repos and requires a paid plan for private ones.
+1. Grype (via `anchore/scan-action` - pinned version should be regularly updated and kept
+   in sync in both grype CI workflows for consistency) scans the repository and writes a
+   JSON report.
+2. `.github/scripts/grype-diff.py` compares every finding at or above `FAIL_ON_SEVERITY`
+   against `grype-whitelist.yaml` and fails the job on anything not covered by an unexpired
+   entry. The job summary lists the blocking findings and the report and summary are uploaded
+   as the `grype-whitelist-report` artifact.
+3. A second scan produces a SARIF covering every severity, uploaded to the Security tab.
+
+The whitelist that counts is the file as checked out. On a pull request that is git's merge of
+`main` and the PR, so a PR sees its own whitelist edits and the entries already merged to
+`main`. This is by-design: a PR that introduces a vulnerability can whitelist that vulnerability
+itself, to pass CI. Whitelist `reason:` exists for transparency and for code reviewers to
+approve or deny.
+
+**Policy.** Set in the job's `env` block:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `FAIL_ON_SEVERITY` | findings at this severity or above fail | `CRITICAL` |
+| `ALLOW_UNFIXED` | severities whose not-fixed findings only warn | `none` |
+| `IGNORE_WHITELISTED` | `false` gates whitelisted findings too (audit) | `true` |
+
+We fail on critical only while the product is young, so security does not slow feature
+iteration. As the product matures and security moves up in priority, tighten
+`FAIL_ON_SEVERITY` to `HIGH` or lower.
+
+Other behaviours:
+ - an entry whose `expires` is in the past does not suppress its finding (the summary tags
+   it `expired`).
+ - a finding more severe than its entry's `severity` always fails (tagged `escalated` as
+   this will typically happen if grype has increased the severity of the vulnerability).
+
+### `ops.grype-whitelist-cleanup.yml` — the cleanup
+
+Runs weekly on Saturdays 20:00 UTC. Scans `main`, removes the whitelist entries whose
+(vulnerability, package) no longer appears in the scan, and opens a pull request with the
+removal. Never adds entries.
+
+### Suggested changes
+
+- **Remove the `paths:` filters.** Today the gate only runs when a PR touches `frontend/`,
+  `backend-api/`, `engine/`, the whitelist, the script or the workflow itself, which skips
+  various paths with dependencies. Removing paths will ensure the workflow runs on all
+  PRs (minimal impact).
+- **Make the check required.** Until "Whitelist gate" is a required status check, a red gate is
+  advisory (PR can still be merged by reviewer). This **requires** the `paths:` filter to be
+  removed for it to work as expected.
+- **Security tab reporting.** The security tab currently shows a different set of
+  vulnerabilities to the CI reporting. This is by design: the security tab is informative of
+  all SEVERITY vulnerabilities in the repo, including whitelisted ones. The gate, inherently,
+  hides this information within the whitelist. Changing this behaviour is not recommended.
 
 ---
 
@@ -97,7 +154,8 @@ Note: the Security tab upload requires GitHub Advanced Security, which is free f
 | `ci.frontend.yml` | Saturdays 23:32 UTC | CodeQL and lint scan of frontend |
 | `ci.engine.yml` | Saturdays 23:32 UTC | CodeQL and lint scan of engine |
 | `ci.security.yml` | Saturdays 23:32 UTC | CodeQL and lint scan of security |
-| `ci.grype.yml` | Thursdays 20:37 UTC | Dependency vulnerability scan |
+| `ci.grype-whitelist.yml` | Thursdays 20:37 UTC | Dependency vulnerability gate and Security tab upload |
+| `ops.grype-whitelist-cleanup.yml` | Saturdays 20:00 UTC | Removes stale Grype whitelist entries (opens a PR) |
 | `ops.workflow-cleanup.yml` | Saturdays 23:32 UTC | Cleans up old workflow run history |
 
 Scheduled runs do not post PR comments.

@@ -7,6 +7,7 @@ AutoAudit is a M365 compliance automation platform built by several specialist t
 
 - [Getting Started](docs/GETTING_STARTED.md) - Set up your development environment
 - [Contributing Guide](docs/CONTRIBUTING.md) - Find where to contribute based on your skills
+- [Code Review Guidelines](docs/CODE_REVIEW_GUIDELINES.md) - How we review pull requests, including the vulnerability (Grype) policy
 - [Engine onboarding hub](docs/engine/README.md) - Compliance Engine architecture, control development, and local validation
 
 ## Repository Structure
@@ -38,9 +39,7 @@ Full commit history and traceability from team forks are preserved.
 - **Nothing in this repository pushes to a registry.** The three pull-request preview
   workflows that pushed mutable `pr-<number>` tags to GHCR have been removed; the deploy
   job among them could never finish, because `docker-compose.yml` has required
-  `POSTGRES_PASSWORD` since `f7981302` and the workflow set it nowhere. The only other
-  image build, in `ci.grype.yml`, is commented out; that file records it was replaced by a
-  directory scan because Docker Hub is no longer configured.
+  `POSTGRES_PASSWORD` since `f7981302` and the workflow set it nowhere.
 - Individual service repos like Engine, Backend-API, Frontend, and Security have mirrored deployment artifacts.
 
 ## Contribution Guidelines
