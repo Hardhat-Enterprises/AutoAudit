@@ -437,23 +437,27 @@ At the time of writing, the framework reports:
 
 ```text
 Ready automated controls:   104
-Behaviour-tested controls:   48
-Behavioural coverage:        46.2%
+Behaviour-tested controls:   94
+Behavioural coverage:        90.4%
 ```
-
-Current behaviour-tested controls are:
-
-```text
-CIS Microsoft 365 Foundations v6.0.0 / 1.1.3
-CIS Microsoft 365 Foundations v6.0.0 / 5.2.3.1
-Essential Eight v2025 / E8-MFA-2.1
-```
-
-The current fixture suite contains seven behavioural scenarios.
 
 ---
 
 ## Current Verification Scenarios
+
+### CIS 1.1.1 — Administrative accounts are cloud-only
+
+Migrated to the new statuses (TEAM-018). The policy fails if any administrator
+is synced from on-premises AD.
+
+Current fixtures verify:
+
+```text
+one cloud-only administrator       → passed
+synced administrator               → failed
+two of three administrators synced → failed
+admin list missing, null or empty  → indeterminate (evidence_unavailable)
+```
 
 ### CIS 1.1.3 — Global Administrator count
 
