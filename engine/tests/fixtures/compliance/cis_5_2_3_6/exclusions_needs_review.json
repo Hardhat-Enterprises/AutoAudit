@@ -1,0 +1,26 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.3.6",
+  "scenario": "System-preferred MFA enabled with one excluded group",
+  "input": {
+    "authentication_methods_policy": {
+      "id": "authenticationMethodsPolicy",
+      "systemCredentialPreferences": {
+        "state": "enabled",
+        "includeTargets": [
+          {
+            "id": "all_users",
+            "targetType": "group"
+          }
+        ],
+        "excludeTargets": ["excluded_group"]
+      }
+    }
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "needs_review"
+  }
+}

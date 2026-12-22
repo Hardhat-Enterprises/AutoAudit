@@ -1,0 +1,19 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "7.2.8",
+  "scenario": "External sharing is enabled and no security group restricts it",
+  "input": {
+    "tenant": {
+      "SharingCapability": 1,
+      "GuestSharingGroupAllowListInTenantByPrincipalIdentity": []
+    },
+    "sharing_capability": 1,
+    "guest_sharing_group_allow_list": []
+  },
+  "expected": {
+    "status": "failed",
+    "reason": null
+  }
+}

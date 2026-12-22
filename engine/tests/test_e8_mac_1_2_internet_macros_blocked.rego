@@ -10,15 +10,16 @@ app_prefix := {
 	"ppt": "user_vendor_msft_policy_config_ppt16v2~policy~l_microsoftofficepowerpoint~l_powerpointoptions~l_security~l_trustcenter_l_blockmacroexecutionfrominternet",
 }
 
-internet_setting(app, enabled) := {"settingInstance": {
+# A flat setting: the value ends in _1 (block on) or _0 (block off)
+internet_setting(app, value) := {"settingInstance": {
 	"settingDefinitionId": app_prefix[app],
 	"choiceSettingValue": {
-		"value": sprintf("%s_%s", [app_prefix[app], enabled]),
+		"value": sprintf("%s_%s", [app_prefix[app], value]),
 		"children": [],
 	},
 }}
 
-# A value with no _N suffix. An endswith check would misread it as enabled.
+# A value with no _N suffix - an endswith check would misread it as enabled
 internet_setting_unsuffixed(app) := {"settingInstance": {
 	"settingDefinitionId": app_prefix[app],
 	"choiceSettingValue": {
@@ -27,208 +28,188 @@ internet_setting_unsuffixed(app) := {"settingInstance": {
 	},
 }}
 
-vba_setting := {"settingInstance": {
-	"settingDefinitionId": "user_vendor_msft_policy_config_word16v2~policy~l_microsoftofficeword~l_wordoptions~l_security~l_trustcenter_l_vbawarningspolicy",
-	"choiceSettingValue": {
-		"value": "user_vendor_msft_policy_config_word16v2~policy~l_microsoftofficeword~l_wordoptions~l_security~l_trustcenter_l_vbawarningspolicy_1",
-		"children": [{"choiceSettingValue": {"value": "..._l_empty19_2", "children": []}}],
-	},
-}}
+# Assignment objects trimmed to what the policy reads
+all_devices := {"id": "a1", "source": "direct", "target": {"@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"}}
 
-# The policy only counts assignments, so the target shape is not significant here.
-group_assignment := {
-	"id": "b1f0c0de-0000-4000-8000-000000000001",
-	"source": "direct",
-	"target": {
-		"@odata.type": "#microsoft.graph.groupAssignmentTarget",
-		"groupId": "8f9a0b1c-0000-4000-8000-000000000002",
-	},
+all_users := {"id": "a2", "source": "direct", "target": {"@odata.type": "#microsoft.graph.allLicensedUsersAssignmentTarget"}}
+
+group_assignment := {"id": "a3", "source": "direct", "target": {"@odata.type": "#microsoft.graph.groupAssignmentTarget", "groupId": "8f9a0b1c-0000-4000-8000-000000000002"}}
+
+exclusion_assignment := {"id": "a4", "source": "direct", "target": {"@odata.type": "#microsoft.graph.exclusionGroupAssignmentTarget", "groupId": "8f9a0b1c-0000-4000-8000-000000000003"}}
+
+policy_with(name, assignments, settings) := {
+	"id": sprintf("id-%s", [name]),
+	"name": name,
+	"assignments": assignments,
+	"settings": settings,
 }
 
-collector_output(settings) := {
-	"configuration_policies": [{
-		"id": "p1",
-		"name": "E8_MACRO",
-		"assignments": [group_assignment],
-		"settings": settings,
-	}],
-	"total_configuration_policies": 1,
-}
+all_three(value) := [internet_setting("word", value), internet_setting("excel", value), internet_setting("ppt", value)]
 
-# Configured correctly, but no device receives it.
-collector_output_unassigned(settings) := {
-	"configuration_policies": [{
-		"id": "p1",
-		"name": "E8_MACRO",
-		"assignments": [],
-		"settings": settings,
-	}],
-	"total_configuration_policies": 1,
-}
+collector(policies) := {"configuration_policies": policies, "total_configuration_policies": count(policies)}
 
-# Matches the live MSFT sandbox tenant: all three apps enabled.
-test_compliant_all_apps_blocked if {
-	result := control.result with input as collector_output([
-		internet_setting("word", "1"),
-		internet_setting("excel", "1"),
-		internet_setting("ppt", "1"),
-	])
+# One policy covering all three apps, assigned to the given targets
+one_policy(assignments, settings) := collector([policy_with("E8_MACRO", assignments, settings)])
 
-	result.compliant == true
-	count(result.details.apps_not_configured) == 0
-	count(result.details.apps_misconfigured) == 0
+# --- passed ---
+
+test_passed_all_apps_blocked if {
+	result := control.result with input as one_policy([all_devices], all_three("1"))
+	result.status == "passed"
+	result.reason == null
+	result.details.compliant_apps == ["Excel", "PowerPoint", "Word"]
 	contains(result.message, "are blocked")
 }
 
-test_compliant_across_multiple_policies if {
-	result := control.result with input as {
-		"configuration_policies": [
-			{"id": "p1", "name": "Macro baseline - Office", "assignments": [group_assignment], "settings": [internet_setting("word", "1"), internet_setting("excel", "1")]},
-			{"id": "p2", "name": "Macro baseline - PowerPoint", "assignments": [group_assignment], "settings": [internet_setting("ppt", "1")]},
-		],
-		"total_configuration_policies": 2,
-	}
+test_passed_assigned_to_all_licensed_users if {
+	result := control.result with input as one_policy([all_users], all_three("1"))
+	result.status == "passed"
+}
 
-	result.compliant == true
+test_passed_across_multiple_policies if {
+	input_data := collector([
+		policy_with("Office", [all_devices], [internet_setting("word", "1"), internet_setting("excel", "1")]),
+		policy_with("PowerPoint", [all_devices], [internet_setting("ppt", "1")]),
+	])
+	result := control.result with input as input_data
+	result.status == "passed"
 	result.details.internet_block_settings_found == 3
 }
 
-test_non_compliant_setting_disabled if {
-	result := control.result with input as collector_output([
-		internet_setting("word", "0"),
-		internet_setting("excel", "0"),
-		internet_setting("ppt", "0"),
+test_passed_when_a_second_policy_gives_full_coverage if {
+	input_data := collector([
+		policy_with("Pilot", [group_assignment], all_three("1")),
+		policy_with("Tenant", [all_devices], all_three("1")),
 	])
-
-	result.compliant == false
-	result.details.apps_misconfigured == ["Excel", "PowerPoint", "Word"]
-	count(result.details.apps_not_configured) == 0
+	result := control.result with input as input_data
+	result.status == "passed"
 }
 
-test_non_compliant_one_app_disabled if {
-	result := control.result with input as collector_output([
-		internet_setting("word", "1"),
-		internet_setting("excel", "1"),
-		internet_setting("ppt", "0"),
+test_passed_when_unreadable_setting_is_covered_by_another_good_policy if {
+	input_data := collector([
+		policy_with("Broken", [all_devices], [internet_setting_unsuffixed("word")]),
+		policy_with("Good", [all_devices], all_three("1")),
 	])
-
-	result.compliant == false
-	result.details.compliant_apps == ["Excel", "Word"]
-	result.details.apps_misconfigured == ["PowerPoint"]
+	result := control.result with input as input_data
+	result.status == "passed"
 }
 
-test_non_compliant_only_excel_configured if {
-	result := control.result with input as collector_output([internet_setting("excel", "1")])
+# --- failed: a setting is readable but not in force ---
 
-	result.compliant == false
-	result.details.compliant_apps == ["Excel"]
-	result.details.apps_not_configured == ["PowerPoint", "Word"]
-	contains(result.message, "Not configured: PowerPoint, Word")
-}
-
-test_non_compliant_unsuffixed_value_is_not_enabled if {
-	result := control.result with input as collector_output([
-		internet_setting_unsuffixed("word"),
-		internet_setting_unsuffixed("excel"),
-		internet_setting_unsuffixed("ppt"),
-	])
-
-	result.compliant == false
+test_failed_block_switched_off_for_all_apps if {
+	result := control.result with input as one_policy([all_devices], all_three("0"))
+	result.status == "failed"
+	result.reason == null
 	result.details.apps_misconfigured == ["Excel", "PowerPoint", "Word"]
 }
 
-# A different macro setting must not be mistaken for this one.
-test_non_compliant_vba_setting_alone_does_not_satisfy_this_control if {
-	result := control.result with input as collector_output([vba_setting])
-
-	result.compliant == false
-	result.details.internet_block_settings_found == 0
-	result.details.apps_not_configured == ["Excel", "PowerPoint", "Word"]
+test_failed_one_app_off if {
+	settings := [internet_setting("word", "1"), internet_setting("excel", "0"), internet_setting("ppt", "1")]
+	result := control.result with input as one_policy([all_devices], settings)
+	result.status == "failed"
+	result.details.apps_misconfigured == ["Excel"]
 }
 
-test_non_compliant_no_configuration_policies if {
-	result := control.result with input as {"configuration_policies": [], "total_configuration_policies": 0}
-
-	result.compliant == false
-	result.details.total_configuration_policies == 0
-}
-
-test_missing_collector_output_returns_default if {
-	result := control.result with input as {}
-
-	result.compliant == false
-	contains(result.message, "Unable to evaluate")
-	count(result.details) == 0
-}
-
-# The debug wrapper saved to sample files is not the runtime input shape.
-test_harness_wrapped_input_is_not_accepted if {
-	result := control.result with input as {"data": collector_output([
-		internet_setting("word", "1"),
-		internet_setting("excel", "1"),
-		internet_setting("ppt", "1"),
-	])}
-
-	result.compliant == false
-	contains(result.message, "Unable to evaluate")
-}
-
-# --- Assignment coverage -----------------------------------------------------
-
-test_non_compliant_enabled_but_policy_unassigned if {
-	result := control.result with input as collector_output_unassigned([
-		internet_setting("word", "1"),
-		internet_setting("excel", "1"),
-		internet_setting("ppt", "1"),
-	])
-
-	result.compliant == false
+test_failed_enabled_but_policy_unassigned if {
+	result := control.result with input as one_policy([], all_three("1"))
+	result.status == "failed"
 	result.details.apps_unassigned == ["Excel", "PowerPoint", "Word"]
-	result.details.compliant_apps == []
 }
 
-test_non_compliant_assigned_but_setting_disabled if {
-	result := control.result with input as collector_output([
-		internet_setting("word", "0"),
-		internet_setting("excel", "0"),
-		internet_setting("ppt", "0"),
+test_failed_one_app_in_an_unassigned_policy if {
+	input_data := collector([
+		policy_with("Assigned", [all_devices], [internet_setting("word", "1"), internet_setting("excel", "1")]),
+		policy_with("Unassigned", [], [internet_setting("ppt", "1")]),
 	])
-
-	result.compliant == false
-	count(result.details.apps_unassigned) == 0
-}
-
-test_non_compliant_one_app_in_an_unassigned_policy if {
-	result := control.result with input as {
-		"configuration_policies": [
-			{
-				"id": "p1", "name": "Assigned baseline",
-				"assignments": [group_assignment],
-				"settings": [internet_setting("word", "1"), internet_setting("excel", "1")],
-			},
-			{
-				"id": "p2", "name": "Draft, never assigned",
-				"assignments": [],
-				"settings": [internet_setting("ppt", "1")],
-			},
-		],
-		"total_configuration_policies": 2,
-	}
-
-	result.compliant == false
-	result.details.compliant_apps == ["Excel", "Word"]
+	result := control.result with input as input_data
+	result.status == "failed"
 	result.details.apps_unassigned == ["PowerPoint"]
 }
 
-# A missing assignments key is treated as unassigned, never as unknown-so-pass.
-test_non_compliant_when_assignments_key_is_absent if {
-	result := control.result with input as {
-		"configuration_policies": [{
-			"id": "p1", "name": "E8_MACRO",
-			"settings": [internet_setting("word", "1"), internet_setting("excel", "1"), internet_setting("ppt", "1")],
-		}],
-		"total_configuration_policies": 1,
-	}
+test_failed_when_assignments_key_is_absent if {
+	policy := {"id": "x", "name": "E8_MACRO", "settings": all_three("1")}
+	result := control.result with input as collector([policy])
+	result.status == "failed"
+}
 
-	result.compliant == false
+# --- needs_review: all three apps blocked, coverage unclear ---
+
+test_needs_review_assigned_to_groups_only if {
+	result := control.result with input as one_policy([group_assignment], all_three("1"))
+	result.status == "indeterminate"
+	result.reason == "needs_review"
+	result.details.apps_without_full_coverage == ["Excel", "PowerPoint", "Word"]
+}
+
+test_needs_review_all_devices_but_excludes_a_group if {
+	result := control.result with input as one_policy([all_devices, exclusion_assignment], all_three("1"))
+	result.status == "indeterminate"
+	result.reason == "needs_review"
+}
+
+test_needs_review_only_one_app_lacks_full_coverage if {
+	input_data := collector([
+		policy_with("Word and Excel", [all_devices], [internet_setting("word", "1"), internet_setting("excel", "1")]),
+		policy_with("PowerPoint pilot", [group_assignment], [internet_setting("ppt", "1")]),
+	])
+	result := control.result with input as input_data
+	result.status == "indeterminate"
+	result.reason == "needs_review"
+	result.details.apps_without_full_coverage == ["PowerPoint"]
+}
+
+# --- evidence_unavailable ---
+
+test_evidence_unavailable_only_excel_configured if {
+	result := control.result with input as one_policy([all_devices], [internet_setting("excel", "1")])
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+	result.details.apps_not_configured == ["PowerPoint", "Word"]
+}
+
+test_evidence_unavailable_no_internet_block_setting_present if {
+	other := {"settingInstance": {"settingDefinitionId": "user_vendor_msft_policy_config_word16v2~policy~l_x_l_other", "choiceSettingValue": {"value": "x_1", "children": []}}}
+	result := control.result with input as one_policy([all_devices], [other])
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_no_configuration_policies if {
+	result := control.result with input as collector([])
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_unsuffixed_value if {
+	settings := [internet_setting_unsuffixed("word"), internet_setting("excel", "1"), internet_setting("ppt", "1")]
+	result := control.result with input as one_policy([all_devices], settings)
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+	result.details.apps_unreadable == ["Word"]
+}
+
+test_evidence_unavailable_value_not_zero_or_one if {
+	settings := [internet_setting("word", "7"), internet_setting("excel", "1"), internet_setting("ppt", "1")]
+	result := control.result with input as one_policy([all_devices], settings)
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_beats_failed_for_other_apps if {
+	settings := [internet_setting("word", "0"), internet_setting("ppt", "1")]
+	result := control.result with input as one_policy([all_devices], settings)
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_missing_collector_output if {
+	result := control.result with input as {}
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_harness_wrapped_input if {
+	result := control.result with input as {"data": one_policy([all_devices], all_three("1"))}
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 }

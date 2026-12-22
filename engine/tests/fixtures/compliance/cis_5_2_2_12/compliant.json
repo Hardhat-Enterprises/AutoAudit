@@ -1,0 +1,35 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.2.12",
+  "scenario": "Enabled Conditional Access policy blocks the device code flow",
+  "input": {
+    "policies": [
+      {
+        "id": "22222222-2222-2222-2222-222222222222",
+        "displayName": "Block device code flow",
+        "state": "enabled",
+        "conditions": {
+          "authenticationFlows": {
+            "transferMethods": "deviceCodeFlow"
+          },
+          "users": {
+            "includeUsers": ["All"]
+          },
+          "applications": {
+            "includeApplications": ["All"]
+          }
+        },
+        "grantControls": {
+          "operator": "OR",
+          "builtInControls": ["block"]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "status": "passed",
+    "reason": null
+  }
+}

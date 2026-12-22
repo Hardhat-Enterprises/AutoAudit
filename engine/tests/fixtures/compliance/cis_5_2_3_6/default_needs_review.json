@@ -1,0 +1,19 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.3.6",
+  "scenario": "System-preferred MFA is set to Microsoft-managed (default)",
+  "input": {
+    "authentication_methods_policy": {
+      "id": "authenticationMethodsPolicy",
+      "systemCredentialPreferences": {
+        "state": "default"
+      }
+    }
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "needs_review"
+  }
+}

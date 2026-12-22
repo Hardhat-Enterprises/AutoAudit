@@ -8,6 +8,7 @@
     "sharing_capability": 1
   },
   "expected": {
-    "compliant": false
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
   }
 }

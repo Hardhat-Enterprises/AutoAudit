@@ -1,0 +1,20 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.2.3",
+  "scenario": "External sender tagging is explicitly disabled",
+  "input": {
+    "external_in_outlook_settings": {
+      "Identity": "ExchangeOnlineExternalInOutlook",
+      "Enabled": false,
+      "AllowList": []
+    },
+    "enabled": false,
+    "allowed_senders": []
+  },
+  "expected": {
+    "status": "failed",
+    "reason": null
+  }
+}

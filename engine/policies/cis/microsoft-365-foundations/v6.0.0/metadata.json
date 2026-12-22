@@ -108,7 +108,7 @@
           "technique_name": "Data from Information Repositories: SharePoint"
         }
       ],
-      "notes": "Uses Microsoft Graph /groups to identify groups with Public visibility. The Rego policy passes when no public groups exist and flags existing public groups for organisational review. The automated check does not establish whether a public group is approved."
+      "notes": "Uses Microsoft Graph /groups to identify groups with Public visibility. Uses Microsoft Graph /groups to find groups with Public visibility. Results: indeterminate/evidence_unavailable when public_groups is missing or not a list; passed when no public groups exist; indeterminate/needs_review when any exist, because the engine can't tell whether a public group is approved. This control never returns failed."
     },
     {
       "control_id": "1.2.2",
@@ -507,7 +507,7 @@
           "technique_name": "Phishing: Spearphishing Attachment"
         }
       ],
-      "notes": null
+      "notes": "Results: indeterminate/evidence_unavailable when the default malware filter policy is missing, EnableFileFilter is not true or false, or FileTypes is not a list; failed when the common attachment types filter is off, or too many of the recommended extensions are missing (more than 10% by default); indeterminate (needs_review) if less than 10% of the recommended extensions are missing without full coverage, passed otherwise."
     },
     {
       "control_id": "2.1.12",
@@ -648,7 +648,7 @@
           "technique_name": "Phishing"
         }
       ],
-      "notes": "Collector and Rego policy implemented; 7/7 opa tests passing."
+      "notes": "Collector and Rego policy implemented; 16/16 opa tests passing. Results: indeterminate/evidence_unavailable when a strict_rule_found flag is not true or false, or a found rule has no state; failed when a rule is not found, not Enabled, has no recipients, or the ATP and EOP rules cover different recipients; indeterminate/needs_review when both rules are Enabled and cover the same recipients, because the engine cannot tell whether those recipients are the organisation's priority accounts. This control never returns passed."
     },
     {
       "control_id": "2.4.3",
@@ -1299,7 +1299,7 @@
           "technique_name": "Valid Accounts: Cloud Accounts"
         }
       ],
-      "notes": "Automated: at least one enabled CA policy requires a compliant device for all users across all cloud apps."
+      "notes": "Automated: at least one enabled CA policy requires a compliant device for all users across all cloud apps. Results: indeterminate/evidence_unavailable when the policy list is missing or a policy has no usable include lists; failed when no policy qualifies; indeterminate/needs_review when every qualifying policy has exclusions, since CIS expects only documented ones; passed when a qualifying policy has none."
     },
     {
       "control_id": "5.2.2.10",
@@ -1362,7 +1362,7 @@
           "technique_name": "Steal Application Access Token"
         }
       ],
-      "notes": "Automated: at least one enabled CA policy blocks the device code sign-in flow (conditions.authenticationFlows.transferMethods == 'deviceCodeFlow') with a block grant control."
+      "notes": "Automated: at least one enabled CA policy blocks the device code sign-in flow (conditions.authenticationFlows.transferMethods includes 'deviceCodeFlow'; Graph may join several values with commas) with a block grant control. Results: indeterminate/evidence_unavailable when the policy list is missing or a policy has no usable includeUsers or includeApplications list; failed when no enabled policy blocks device code flow; indeterminate/needs_review when every qualifying policy has exclusions, since CIS expects only documented, reviewed ones; passed when a qualifying policy has none."
     },
     {
       "control_id": "5.2.3.1",
@@ -1668,7 +1668,7 @@
           "technique_name": "Disable or Modify Cloud Log"
         }
       ],
-      "notes": null
+      "notes": "Results: indeterminate/evidence_unavailable when accounts_with_bypass_enabled is not a list or bypass_count doesn't match it; indeterminate (needs_review) when any account has audit bypass enabled; passed when none do. CIS allows bypass on accounts with a written exception."
     },
     {
       "control_id": "6.2.1",
@@ -1731,7 +1731,7 @@
           "technique_name": "Phishing"
         }
       ],
-      "notes": null
+      "notes": "Results: indeterminate/evidence_unavailable when enabled is not a boolean, or is true and external_in_outlook_settings.AllowList is not a list; failed when external sender tagging is disabled; indeterminate/needs_review when enabled with an allow list, since CIS accepts exceptions only if documented; passed when enabled with an empty allow list."
     },
     {
       "control_id": "6.3.1",
@@ -1983,7 +1983,7 @@
           "technique_name": "Exfiltration to Cloud Storage"
         }
       ],
-      "notes": "CIS audits this manually; automated from GuestSharingGroupAllowListInTenantByPrincipalIdentity via sharepoint.pnp.tenant. Passes only when SharingCapability is Disabled (0), since no one can share externally then. When groups are set it fails, because group membership needs a person to check and AutoAudit has no outcome for that yet. Not yet confirmed against a live tenant."
+      "notes": "CIS audits this manually; automated from GuestSharingGroupAllowListInTenantByPrincipalIdentity via sharepoint.pnp.tenant. Passes only when SharingCapability is Disabled (0), since no one can share externally then. When groups are set it needs_review, because group membership needs a person to check and AutoAudit has no outcome for that yet. Not yet confirmed against a live tenant."
     },
     {
       "control_id": "7.2.9",

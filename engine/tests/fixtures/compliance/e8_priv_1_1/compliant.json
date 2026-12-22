@@ -1,0 +1,27 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-PRIV-1.1",
+  "scenario": "Two cloud-only administrators",
+  "input": {
+    "admin_accounts": [
+      {
+        "userPrincipalName": "admin@test.com",
+        "displayName": "Administrator",
+        "on_premises_sync_enabled": false,
+        "admin_roles": ["Global Administrator"]
+      },
+      {
+        "userPrincipalName": "admin2@test.com",
+        "displayName": "Administrator 2",
+        "on_premises_sync_enabled": false,
+        "admin_roles": ["Global Administrator"]
+      }
+    ]
+  },
+  "expected": {
+    "status": "passed",
+    "reason": null
+  }
+}

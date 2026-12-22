@@ -1,0 +1,20 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.2.3",
+  "scenario": "External sender tagging is enabled with an empty allow list",
+  "input": {
+    "external_in_outlook_settings": {
+      "Identity": "ExchangeOnlineExternalInOutlook",
+      "Enabled": true,
+      "AllowList": []
+    },
+    "enabled": true,
+    "allowed_senders": []
+  },
+  "expected": {
+    "status": "passed",
+    "reason": null
+  }
+}

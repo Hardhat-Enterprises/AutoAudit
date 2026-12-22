@@ -3,16 +3,36 @@
   "benchmark": "microsoft-365-foundations",
   "version": "v6.0.0",
   "control_id": "5.2.3.1",
-  "scenario": "MFA number matching enabled",
+  "scenario": "Number matching enabled for everyone with no exclusions",
   "input": {
     "state": "enabled",
-    "number_matching_enabled": true,
-    "display_app_information_enabled": true,
-    "display_location_information_enabled": true,
-    "include_targets": ["all_users"],
+    "number_matching_state": {
+      "state": "enabled",
+      "includeTarget": {
+        "targetType": "group",
+        "id": "all_users"
+      },
+      "excludeTarget": {
+        "targetType": "group",
+        "id": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "display_app_information_state": {
+      "state": "enabled"
+    },
+    "display_location_information_state": {
+      "state": "enabled"
+    },
+    "include_targets": [
+      {
+        "targetType": "group",
+        "id": "all_users"
+      }
+    ],
     "exclude_targets": []
   },
   "expected": {
-    "compliant": true
+    "status": "passed",
+    "reason": null
   }
 }

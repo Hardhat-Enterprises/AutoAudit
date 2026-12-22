@@ -19,76 +19,94 @@
 
 package cis.microsoft_365_foundations.v6_0_0.control_6_5_2
 
-default result := {"compliant": false, "message": "Evaluation failed"}
+import rego.v1
 
-# Helper to check if all required settings are properly configured
-all_settings_compliant(all_tips, external_tips, group_metrics, threshold) if {
-    all_tips == true
-    external_tips == true
-    group_metrics == true
-    threshold != null
-    threshold > 0
+default result := {
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
 }
 
-result := output if {
-    config := input.organization_config
+# CIS benchmark recommends the default large audience threshold of 25 or lower
+MAX_THRESHOLD := 25
 
-    all_tips_enabled := config.MailTipsAllTipsEnabled
-    external_tips_enabled := config.MailTipsExternalRecipientsTipsEnabled
-    group_metrics_enabled := config.MailTipsGroupMetricsEnabled
-    large_audience_threshold := config.MailTipsLargeAudienceThreshold
+config := input.organization_config
 
-    # Compliant when all MailTips settings are properly configured
-    compliant := all_settings_compliant(all_tips_enabled, external_tips_enabled, group_metrics_enabled, large_audience_threshold)
+all_tips := config.MailTipsAllTipsEnabled if is_boolean(config.MailTipsAllTipsEnabled)
 
-    output := {
-        "compliant": compliant,
-        "message": generate_message(all_tips_enabled, external_tips_enabled, group_metrics_enabled),
-        "affected_resources": generate_affected_resources(all_tips_enabled, external_tips_enabled, group_metrics_enabled),
-        "details": {
-            "mail_tips_all_tips_enabled": all_tips_enabled,
-            "mail_tips_external_recipients_enabled": external_tips_enabled,
-            "mail_tips_group_metrics_enabled": group_metrics_enabled,
-            "mail_tips_large_audience_threshold": large_audience_threshold
-        }
-    }
+external_tips := config.MailTipsExternalRecipientsTipsEnabled if is_boolean(config.MailTipsExternalRecipientsTipsEnabled)
+
+group_metrics := config.MailTipsGroupMetricsEnabled if is_boolean(config.MailTipsGroupMetricsEnabled)
+
+threshold := config.MailTipsLargeAudienceThreshold if is_number(config.MailTipsLargeAudienceThreshold)
+
+# All four settings must be present
+evidence_complete if {
+	is_boolean(all_tips)
+	is_boolean(external_tips)
+	is_boolean(group_metrics)
+	is_number(threshold)
 }
 
-generate_message(all_tips, external_tips, group_metrics) := msg if {
-    all_tips == true
-    external_tips == true
-    group_metrics == true
-    msg := "MailTips are properly configured for end users"
+# Lists every tip type that is switched off, if any
+disabled_settings := [name |
+	some name, value in {
+		"MailTipsAllTipsEnabled": all_tips,
+		"MailTipsExternalRecipientsTipsEnabled": external_tips,
+		"MailTipsGroupMetricsEnabled": group_metrics,
+	}
+	value == false
+]
+
+details := {
+	"mail_tips_all_tips_enabled": object.get(object.get(input, "organization_config", {}), "MailTipsAllTipsEnabled", null),
+	"mail_tips_external_recipients_enabled": object.get(object.get(input, "organization_config", {}), "MailTipsExternalRecipientsTipsEnabled", null),
+	"mail_tips_group_metrics_enabled": object.get(object.get(input, "organization_config", {}), "MailTipsGroupMetricsEnabled", null),
+	"mail_tips_large_audience_threshold": object.get(object.get(input, "organization_config", {}), "MailTipsLargeAudienceThreshold", null),
 }
 
-generate_message(all_tips, external_tips, group_metrics) := msg if {
-    not settings_all_true(all_tips, external_tips, group_metrics)
-    msg := "MailTips are not fully configured for end users"
+# 1. evidence_unavailable - not enough evidence to decide
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": "Unable to determine MailTips configuration - one or more MailTips settings are missing from organization_config",
+	"details": {},
+} if {
+	not evidence_complete
 }
 
-settings_all_true(all_tips, external_tips, group_metrics) if {
-    all_tips == true
-    external_tips == true
-    group_metrics == true
+# 2. pass - all three tips on and the large audience threshold is within the recommended limit of 25
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": "MailTips are properly configured for end users",
+	"details": details,
+} if {
+	evidence_complete
+	count(disabled_settings) == 0
+	threshold <= MAX_THRESHOLD
 }
 
-generate_affected_resources(all_tips, external_tips, group_metrics) := resources if {
-    all_tips == true
-    external_tips == true
-    group_metrics == true
-    resources := []
+# 3. fail - at least one tip type is switched off
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": sprintf("MailTips are not fully enabled: %s disabled", [concat(", ", disabled_settings)]),
+	"details": details,
+} if {
+	evidence_complete
+	count(disabled_settings) > 0
 }
 
-generate_affected_resources(all_tips, external_tips, group_metrics) := resources if {
-    not settings_all_true(all_tips, external_tips, group_metrics)
-    resources := array.concat(
-        array.concat(
-            conditional_resource(all_tips != true, "MailTipsAllTipsEnabled is disabled"),
-            conditional_resource(external_tips != true, "MailTipsExternalRecipientsTipsEnabled is disabled")
-        ),
-        conditional_resource(group_metrics != true, "MailTipsGroupMetricsEnabled is disabled")
-    )
+# 4. needs_review - everything is on, but the large audience threshold is above the recommended value
+result := {
+	"status": "indeterminate",
+	"reason": "needs_review",
+	"message": sprintf("All MailTips are enabled but MailTipsLargeAudienceThreshold is %v, above the recommended %d; confirm the value is intentional", [threshold, MAX_THRESHOLD]),
+	"details": details,
+} if {
+	evidence_complete
+	count(disabled_settings) == 0
+	threshold > MAX_THRESHOLD
 }
-
-conditional_resource(true, msg) := [msg]
-conditional_resource(false, _) := []

@@ -1,0 +1,31 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.2.1",
+  "scenario": "Auto-forwarding is turned off in every outbound spam policy, but with a forwarding rule enabled",
+  "input": {
+    "transport_rules": [],
+    "total_rules": 0,
+    "forwarding_rules": [
+      {
+        "name": "Forward rule test",
+        "state": "Enabled",
+        "redirect_to": ["test@contoso.com"],
+        "forward_to": null
+      }
+    ],
+    "whitelist_rules": [],
+    "outbound_spam_filter_policies": [
+      {
+        "name": "Default",
+        "auto_forwarding_mode": "Off"
+      }
+    ],
+    "auto_forwarding_blocked": true
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "needs_review"
+  }
+}

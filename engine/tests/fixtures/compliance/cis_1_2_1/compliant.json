@@ -1,0 +1,15 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "1.2.1",
+  "scenario": "Public groups list is empty",
+  "input": {
+    "total_groups": 2,
+    "public_groups": []
+  },
+  "expected": {
+    "status": "passed",
+    "reason": null
+  }
+}

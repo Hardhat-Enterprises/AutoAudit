@@ -45,269 +45,208 @@ vba_setting_no_children(app) := {"settingInstance": {
 	},
 }}
 
-internet_block_setting := {"settingInstance": {
-	"settingDefinitionId": "user_vendor_msft_policy_config_word16v2~policy~l_microsoftofficeword~l_wordoptions~l_security~l_trustcenter_l_blockmacroexecutionfrominternet",
-	"choiceSettingValue": {
-		"value": "user_vendor_msft_policy_config_word16v2~policy~l_microsoftofficeword~l_wordoptions~l_security~l_trustcenter_l_blockmacroexecutionfrominternet_1",
-		"children": [],
-	},
-}}
+# Assignment objects trimmed to what the policy reads
+all_devices := {"id": "a1", "source": "direct", "target": {"@odata.type": "#microsoft.graph.allDevicesAssignmentTarget"}}
 
-# A Graph assignment object, trimmed to the parts the policy reads. The policy
-# only counts them, so the target shape does not matter here - but it does matter
-# that "assigned to nobody" is an empty list, which is what the collector
-# normalises a missing key to.
-group_assignment := {
-	"id": "b1f0c0de-0000-4000-8000-000000000001",
-	"source": "direct",
-	"target": {
-		"@odata.type": "#microsoft.graph.groupAssignmentTarget",
-		"groupId": "8f9a0b1c-0000-4000-8000-000000000002",
-	},
+all_users := {"id": "a2", "source": "direct", "target": {"@odata.type": "#microsoft.graph.allLicensedUsersAssignmentTarget"}}
+
+group_assignment := {"id": "a3", "source": "direct", "target": {"@odata.type": "#microsoft.graph.groupAssignmentTarget", "groupId": "8f9a0b1c-0000-4000-8000-000000000002"}}
+
+exclusion_assignment := {"id": "a4", "source": "direct", "target": {"@odata.type": "#microsoft.graph.exclusionGroupAssignmentTarget", "groupId": "8f9a0b1c-0000-4000-8000-000000000003"}}
+
+policy_with(name, assignments, settings) := {
+	"id": sprintf("id-%s", [name]),
+	"name": name,
+	"assignments": assignments,
+	"settings": settings,
 }
 
-collector_output(settings) := {
-	"configuration_policies": [{
-		"id": "3e6c6222-4466-401a-8b8d-5c7058c8d432",
-		"name": "E8_MACRO",
-		"assignments": [group_assignment],
-		"settings": settings,
-	}],
-	"total_configuration_policies": 1,
+all_three(level) := [vba_setting("word", level), vba_setting("excel", level), vba_setting("ppt", level)]
+
+collector(policies) := {"configuration_policies": policies, "total_configuration_policies": count(policies)}
+
+# One policy covering all three apps, assigned to the given targets
+one_policy(assignments, settings) := collector([policy_with("E8_MACRO", assignments, settings)])
+
+# --- passed ---
+
+test_passed_all_apps_disable_with_notification if {
+	result := control.result with input as one_policy([all_devices], all_three("2"))
+	result.status == "passed"
+	result.reason == null
+	result.details.compliant_apps == ["Excel", "PowerPoint", "Word"]
+	result.details.apps_without_full_coverage == []
 }
 
-# Same policy, assigned to nobody: the setting is configured correctly but no
-# device ever receives it.
-collector_output_unassigned(settings) := {
-	"configuration_policies": [{
-		"id": "3e6c6222-4466-401a-8b8d-5c7058c8d432",
-		"name": "E8_MACRO",
-		"assignments": [],
-		"settings": settings,
-	}],
-	"total_configuration_policies": 1,
+test_passed_assigned_to_all_licensed_users if {
+	result := control.result with input as one_policy([all_users], all_three("4"))
+	result.status == "passed"
 }
 
-# Matches the live MSFT sandbox tenant: all three apps at level 2.
-test_compliant_all_apps_disable_with_notification if {
-	result := control.result with input as collector_output([
-		vba_setting("word", "2"),
-		vba_setting("excel", "2"),
-		vba_setting("ppt", "2"),
+test_passed_mixed_levels_2_and_4 if {
+	settings := [vba_setting("word", "2"), vba_setting("excel", "4"), vba_setting("ppt", "2")]
+	result := control.result with input as one_policy([all_devices], settings)
+	result.status == "passed"
+}
+
+test_passed_level_3_signed_only_satisfies_ml1 if {
+	result := control.result with input as one_policy([all_devices], all_three("3"))
+	result.status == "passed"
+}
+
+test_passed_across_multiple_policies if {
+	input_data := collector([
+		policy_with("Word", [all_devices], [vba_setting("word", "2")]),
+		policy_with("Excel and PowerPoint", [all_devices], [vba_setting("excel", "2"), vba_setting("ppt", "4")]),
 	])
-
-	result.compliant == true
-	count(result.details.apps_not_configured) == 0
-	count(result.details.apps_misconfigured) == 0
-	contains(result.message, "disabled by default")
+	result := control.result with input as input_data
+	result.status == "passed"
 }
 
-test_compliant_mixed_levels_2_and_4 if {
-	result := control.result with input as collector_output([
-		vba_setting("word", "4"),
-		vba_setting("excel", "2"),
-		vba_setting("ppt", "4"),
+test_passed_when_a_second_policy_gives_full_coverage if {
+	# A group-scoped policy is fine as long as another good policy covers everyone.
+	input_data := collector([
+		policy_with("Pilot", [group_assignment], all_three("2")),
+		policy_with("Tenant", [all_devices], all_three("2")),
 	])
-
-	result.compliant == true
+	result := control.result with input as input_data
+	result.status == "passed"
 }
 
-# ML3 hardening (level 3 = signed macros only) must not fail the ML1 control.
-test_compliant_level_3_signed_only_satisfies_ml1 if {
-	result := control.result with input as collector_output([
-		vba_setting("word", "3"),
-		vba_setting("excel", "3"),
-		vba_setting("ppt", "3"),
-	])
+# --- failed: a setting is readable but not in force ---
 
-	result.compliant == true
-}
-
-test_compliant_across_multiple_policies if {
-	result := control.result with input as {
-		"configuration_policies": [
-			{"id": "p1", "name": "Macro baseline - Office", "assignments": [group_assignment], "settings": [vba_setting("word", "2"), vba_setting("excel", "2")]},
-			{"id": "p2", "name": "Macro baseline - PowerPoint", "assignments": [group_assignment], "settings": [vba_setting("ppt", "4")]},
-		],
-		"total_configuration_policies": 2,
-	}
-
-	result.compliant == true
-	result.details.vba_settings_found == 3
-}
-
-test_non_compliant_only_excel_configured if {
-	result := control.result with input as collector_output([vba_setting("excel", "2")])
-
-	result.compliant == false
-	result.details.compliant_apps == ["Excel"]
-	result.details.apps_not_configured == ["PowerPoint", "Word"]
-	contains(result.message, "Not configured: PowerPoint, Word")
-}
-
-# Level 1 = "Enable all macros" the exact false pass a top level only check gives.
-test_non_compliant_level_1_enables_all_macros if {
-	result := control.result with input as collector_output([
-		vba_setting("word", "1"),
-		vba_setting("excel", "1"),
-		vba_setting("ppt", "1"),
-	])
-
-	result.compliant == false
-	result.details.apps_misconfigured == ["Excel", "PowerPoint", "Word"]
-	count(result.details.apps_not_configured) == 0
-}
-
-test_non_compliant_policy_switched_off if {
-	result := control.result with input as collector_output([
-		vba_setting_policy_disabled("word", "2"),
-		vba_setting_policy_disabled("excel", "2"),
-		vba_setting_policy_disabled("ppt", "2"),
-	])
-
-	result.compliant == false
+test_failed_level_1_enables_all_macros if {
+	result := control.result with input as one_policy([all_devices], all_three("1"))
+	result.status == "failed"
+	result.reason == null
 	result.details.apps_misconfigured == ["Excel", "PowerPoint", "Word"]
 }
 
-test_non_compliant_enabled_but_level_never_selected if {
-	result := control.result with input as collector_output([
-		vba_setting_no_children("word"),
-		vba_setting_no_children("excel"),
-		vba_setting_no_children("ppt"),
-	])
-
-	result.compliant == false
-	some evidence in result.details.settings_evidence
-	evidence.level == "unset"
+test_failed_one_app_at_bad_level if {
+	settings := [vba_setting("word", "2"), vba_setting("excel", "1"), vba_setting("ppt", "2")]
+	result := control.result with input as one_policy([all_devices], settings)
+	result.status == "failed"
+	result.details.apps_misconfigured == ["Excel"]
 }
 
-test_non_compliant_one_app_at_bad_level if {
-	result := control.result with input as collector_output([
-		vba_setting("word", "2"),
-		vba_setting("excel", "2"),
-		vba_setting("ppt", "1"),
-	])
-
-	result.compliant == false
-	result.details.apps_misconfigured == ["PowerPoint"]
-	count(result.details.apps_not_configured) == 0
+test_failed_policy_switched_off if {
+	settings := [vba_setting_policy_disabled("word", "2"), vba_setting("excel", "2"), vba_setting("ppt", "2")]
+	result := control.result with input as one_policy([all_devices], settings)
+	result.status == "failed"
+	result.details.apps_misconfigured == ["Word"]
 }
 
-test_non_compliant_no_vba_setting_present if {
-	result := control.result with input as collector_output([internet_block_setting])
-
-	result.compliant == false
-	result.details.vba_settings_found == 0
-	result.details.apps_not_configured == ["Excel", "PowerPoint", "Word"]
-}
-
-test_non_compliant_no_configuration_policies if {
-	result := control.result with input as {"configuration_policies": [], "total_configuration_policies": 0}
-
-	result.compliant == false
-	result.details.total_configuration_policies == 0
-}
-
-test_missing_collector_output_returns_default if {
-	result := control.result with input as {}
-
-	result.compliant == false
-	contains(result.message, "Unable to evaluate")
-	count(result.details) == 0
-}
-
-# The debug harness wrapper is not the shape the policy receives at scan time.
-test_harness_wrapped_input_is_not_accepted if {
-	result := control.result with input as {"data": collector_output([
-		vba_setting("word", "2"),
-		vba_setting("excel", "2"),
-		vba_setting("ppt", "2"),
-	])}
-
-	contains(result.message, "Unable to evaluate")
-}
-
-test_result_details_structure if {
-	result := control.result with input as collector_output([
-		vba_setting("word", "2"),
-		vba_setting("excel", "4"),
-		vba_setting("ppt", "2"),
-	])
-
-	_ = result.details.total_configuration_policies
-	_ = result.details.vba_settings_found
-	_ = result.details.compliant_apps
-	_ = result.details.apps_not_configured
-	_ = result.details.apps_misconfigured
-	_ = result.details.settings_evidence
-
-	some evidence in result.details.settings_evidence
-	evidence.policy_name == "E8_MACRO"
-	evidence.policy_enabled == true
-	evidence.app in {"word", "excel", "ppt"}
-}
-
-# --- Assignment coverage -----------------------------------------------------
-
-# All three apps configured at a compliant
-# level, but the policy is assigned to nobody, so no device receives it.
-test_non_compliant_correct_level_but_policy_unassigned if {
-	result := control.result with input as collector_output_unassigned([
-		vba_setting("word", "2"),
-		vba_setting("excel", "2"),
-		vba_setting("ppt", "2"),
-	])
-
-	result.compliant == false
+test_failed_correct_level_but_policy_unassigned if {
+	result := control.result with input as one_policy([], all_three("2"))
+	result.status == "failed"
 	result.details.apps_unassigned == ["Excel", "PowerPoint", "Word"]
-	result.details.compliant_apps == []
 }
 
-# An assignment on a policy carrying the wrong level must not rescue it.
-test_non_compliant_assigned_but_wrong_level if {
-	result := control.result with input as collector_output([
-		vba_setting("word", "1"),
-		vba_setting("excel", "1"),
-		vba_setting("ppt", "1"),
+test_failed_one_app_in_an_unassigned_policy if {
+	input_data := collector([
+		policy_with("Assigned", [all_devices], [vba_setting("word", "2"), vba_setting("excel", "2")]),
+		policy_with("Unassigned", [], [vba_setting("ppt", "2")]),
 	])
-
-	result.compliant == false
-	count(result.details.apps_unassigned) == 0
-}
-
-# Assignments live on the policy, not the setting, so one app can be covered by
-# an assigned policy while another sits in an unassigned one.
-test_non_compliant_one_app_in_an_unassigned_policy if {
-	result := control.result with input as {
-		"configuration_policies": [
-			{
-				"id": "p1", "name": "Assigned baseline",
-				"assignments": [group_assignment],
-				"settings": [vba_setting("word", "2"), vba_setting("excel", "2")],
-			},
-			{
-				"id": "p2", "name": "Draft, never assigned",
-				"assignments": [],
-				"settings": [vba_setting("ppt", "2")],
-			},
-		],
-		"total_configuration_policies": 2,
-	}
-
-	result.compliant == false
-	result.details.compliant_apps == ["Excel", "Word"]
+	result := control.result with input as input_data
+	result.status == "failed"
 	result.details.apps_unassigned == ["PowerPoint"]
 }
 
-# A missing assignments key is treated as unassigned, never as unknown-so-pass.
-test_non_compliant_when_assignments_key_is_absent if {
-	result := control.result with input as {
-		"configuration_policies": [{
-			"id": "p1", "name": "E8_MACRO",
-			"settings": [vba_setting("word", "2"), vba_setting("excel", "2"), vba_setting("ppt", "2")],
-		}],
-		"total_configuration_policies": 1,
-	}
+test_failed_when_assignments_key_is_absent if {
+	policy := {"id": "x", "name": "E8_MACRO", "settings": all_three("2")}
+	result := control.result with input as collector([policy])
+	result.status == "failed"
+}
 
-	result.compliant == false
+# --- needs_review: all three apps good, coverage unclear ---
+
+test_needs_review_assigned_to_groups_only if {
+	result := control.result with input as one_policy([group_assignment], all_three("2"))
+	result.status == "indeterminate"
+	result.reason == "needs_review"
+	result.details.apps_without_full_coverage == ["Excel", "PowerPoint", "Word"]
+}
+
+test_needs_review_all_devices_but_excludes_a_group if {
+	result := control.result with input as one_policy([all_devices, exclusion_assignment], all_three("2"))
+	result.status == "indeterminate"
+	result.reason == "needs_review"
+}
+
+test_needs_review_only_one_app_lacks_full_coverage if {
+	input_data := collector([
+		policy_with("Word and Excel", [all_devices], [vba_setting("word", "2"), vba_setting("excel", "2")]),
+		policy_with("PowerPoint pilot", [group_assignment], [vba_setting("ppt", "2")]),
+	])
+	result := control.result with input as input_data
+	result.status == "indeterminate"
+	result.reason == "needs_review"
+	result.details.apps_without_full_coverage == ["PowerPoint"]
+}
+
+# --- evidence_unavailable ---
+
+test_evidence_unavailable_only_excel_configured if {
+	result := control.result with input as one_policy([all_devices], [vba_setting("excel", "2")])
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+	result.details.apps_not_configured == ["PowerPoint", "Word"]
+}
+
+test_evidence_unavailable_no_vba_setting_present if {
+	other := {"settingInstance": {"settingDefinitionId": "user_vendor_msft_policy_config_word16v2~policy~l_x_l_other", "choiceSettingValue": {"value": "x_1", "children": []}}}
+	result := control.result with input as one_policy([all_devices], [other])
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_no_configuration_policies if {
+	result := control.result with input as collector([])
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_level_never_selected if {
+	settings := [vba_setting_no_children("word"), vba_setting("excel", "2"), vba_setting("ppt", "2")]
+	result := control.result with input as one_policy([all_devices], settings)
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+	result.details.apps_unreadable == ["Word"]
+}
+
+test_evidence_unavailable_level_not_one_to_four if {
+	settings := [vba_setting("word", "9"), vba_setting("excel", "2"), vba_setting("ppt", "2")]
+	result := control.result with input as one_policy([all_devices], settings)
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_beats_failed_for_other_apps if {
+	# Word is bad (readable) but Excel is missing entirely, so cannot judge the whole control
+	settings := [vba_setting("word", "1"), vba_setting("ppt", "2")]
+	result := control.result with input as one_policy([all_devices], settings)
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_passed_when_unreadable_setting_is_covered_by_another_good_policy if {
+	# An unreadable setting is ignored for an app that has a good setting elsewhere
+	input_data := collector([
+		policy_with("Broken", [all_devices], [vba_setting_no_children("word")]),
+		policy_with("Good", [all_devices], all_three("2")),
+	])
+	result := control.result with input as input_data
+	result.status == "passed"
+}
+
+test_evidence_unavailable_missing_collector_output if {
+	result := control.result with input as {}
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_harness_wrapped_input if {
+	result := control.result with input as {"data": one_policy([all_devices], all_three("2"))}
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 }

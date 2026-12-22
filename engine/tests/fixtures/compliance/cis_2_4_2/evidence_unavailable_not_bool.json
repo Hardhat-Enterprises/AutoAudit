@@ -1,0 +1,23 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.4.2",
+  "scenario": "atp_strict_rule_found is not true or false",
+  "input": {
+    "atp_strict_rule_found": null,
+    "atp_strict_rule_state": "Enabled",
+    "atp_strict_rule_sent_to": ["ceo@contoso.com", "cfo@contoso.com"],
+    "atp_strict_rule_sent_to_member_of": [],
+    "atp_strict_rule_recipient_domain_is": [],
+    "eop_strict_rule_found": true,
+    "eop_strict_rule_state": "Enabled",
+    "eop_strict_rule_sent_to": ["ceo@contoso.com", "cfo@contoso.com"],
+    "eop_strict_rule_sent_to_member_of": [],
+    "eop_strict_rule_recipient_domain_is": []
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

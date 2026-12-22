@@ -1,0 +1,37 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.2.2.9",
+  "scenario": "Enabled policy requires a compliant device for some, but not all, users or apps",
+  "input": {
+    "policies_requiring_compliant_device": [
+      {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "displayName": "Require compliant device for all users",
+        "state": "enabled",
+        "conditions": {
+          "users": {
+            "includeUsers": ["SomeUsers"],
+            "excludeUsers": [],
+            "excludeGroups": [],
+            "excludeRoles": [],
+            "excludeGuestsOrExternalUsers": null
+          },
+          "applications": {
+            "includeApplications": ["SomeApps"],
+            "excludeApplications": []
+          }
+        },
+        "grantControls": {
+          "operator": "OR",
+          "builtInControls": ["compliantDevice"]
+        }
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed",
+    "reason": null
+  }
+}

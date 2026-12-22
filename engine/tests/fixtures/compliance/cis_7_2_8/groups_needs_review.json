@@ -1,0 +1,23 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "7.2.8",
+  "scenario": "External sharing is on but limited to a security group",
+  "input": {
+    "tenant": {
+      "SharingCapability": 1,
+      "GuestSharingGroupAllowListInTenantByPrincipalIdentity": [
+        "c:0t.c|tenant|00000000-0000-0000-0000-000000000001"
+      ]
+    },
+    "sharing_capability": 1,
+    "guest_sharing_group_allow_list": [
+      "c:0t.c|tenant|00000000-0000-0000-0000-000000000001"
+    ]
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "needs_review"
+  }
+}

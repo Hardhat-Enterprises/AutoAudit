@@ -1,0 +1,20 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "2.1.11",
+  "scenario": "EnableFileFilter is null",
+  "input": {
+    "default_policy": {
+      "Name": "Default",
+      "IsDefault": true,
+      "EnableFileFilter": null,
+      "FileTypes": [],
+      "ZapEnabled": true
+    }
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}

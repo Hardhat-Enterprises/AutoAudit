@@ -1,0 +1,31 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.2.1",
+  "scenario": "Auto-forwarding is turned off in every outbound spam policy, but with enabled whitelist rules",
+  "input": {
+    "transport_rules": [],
+    "total_rules": 0,
+    "forwarding_rules": [],
+    "whitelist_rules": [
+      {
+        "name": "Bypass spam filter test",
+        "state": "Enabled",
+        "sender_domain": ["test.com"],
+        "set_scl": -1
+      }
+    ],
+    "outbound_spam_filter_policies": [
+      {
+        "name": "Default",
+        "auto_forwarding_mode": "Off"
+      }
+    ],
+    "auto_forwarding_blocked": true
+  },
+  "expected": {
+    "status": "failed",
+    "reason": null
+  }
+}

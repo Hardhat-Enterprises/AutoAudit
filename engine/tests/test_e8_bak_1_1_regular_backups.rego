@@ -2,261 +2,194 @@ package essential_eight.asd_essential_eight.v2025.test_e8_bak_1_1
 
 import rego.v1
 
-# NOTE: recent_restore_point and recent_restore_session dates below are
-# illustrative fixed dates rather than computed relative to test run time.
-# "recent_restore_point" tests use a date close to when this file was
-# written; "recent_restore_session" tests use a date within the last few
-# months of that. These will need refreshing if the fixed dates fall outside
-# the 24 hour / 12 month windows by the time the tests are actually run.
+control := data.essential_eight.asd_essential_eight.v2025.control_e8_bak_1_1
 
-test_compliant_all_conditions_met if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_bak_1_1.result with input as {
-		"protection_policies": [
-			{"id": "p1", "service": "exchangeProtectionPolicy", "status": "active"},
-			{"id": "p2", "service": "sharePointProtectionPolicy", "status": "active"},
-			{"id": "p3", "service": "oneDriveForBusinessProtectionPolicy", "status": "active"},
-		],
-		"recent_restore_points": [
-			{"id": "rp1", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "mailboxProtectionUnit"},
-			{"id": "rp2", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "siteProtectionUnit"},
-			{"id": "rp3", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "driveProtectionUnit"},
-		],
-		"restore_sessions": [
-			{"id": "s1", "status": "completed", "createdDateTime": "2026-06-01T00:00:00Z"},
-		],
-		"backup_admin_roles": [
-			{"role_name": "Microsoft 365 Backup Administrator", "member_count": 2, "members": [{"id": "1"}, {"id": "2"}]},
-			{"role_name": "SharePoint Backup Administrator", "member_count": 1, "members": [{"id": "3"}]},
-			{"role_name": "Exchange Backup Administrator", "member_count": 0, "members": []},
-		],
-		"roles_not_found": [],
-	}
-	result.compliant == true
+# Dates are built from the current time so the tests don't go stale
+day_ns := ((24 * 60) * 60) * 1000000000
+
+days_ago(n) := time.format(time.now_ns() - (n * day_ns))
+
+role(name, members) := {"role_name": name, "member_count": count(members), "members": members}
+
+users(n) := [{"id": sprintf("u%d", [i])} | some i in numbers.range(1, n)]
+
+good_policies := [
+	{"id": "p1", "service": "exchangeProtectionPolicy", "status": "active"},
+	{"id": "p2", "service": "sharePointProtectionPolicy", "status": "active"},
+	{"id": "p3", "service": "oneDriveForBusinessProtectionPolicy", "status": "active"},
+]
+
+good_restore_points := [
+	{"id": "rp1", "protectionUnitType": "mailboxProtectionUnit"},
+	{"id": "rp2", "protectionUnitType": "siteProtectionUnit"},
+	{"id": "rp3", "protectionUnitType": "driveProtectionUnit"},
+]
+
+good_roles := [
+	role("Microsoft 365 Backup Administrator", [{"id": "1"}, {"id": "2"}]),
+	role("SharePoint Backup Administrator", [{"id": "3"}]),
+	role("Exchange Backup Administrator", []),
+]
+
+good_sessions := [{"id": "s1", "status": "completed", "createdDateTime": days_ago(30)}]
+
+base_input := {
+	"protection_policies": good_policies,
+	"recent_restore_points": good_restore_points,
+	"restore_sessions": good_sessions,
+	"backup_admin_roles": good_roles,
+	"roles_not_found": [],
+}
+
+with_fields(fields) := object.union(base_input, fields)
+
+# --- passed ---
+
+test_passed_all_conditions_met if {
+	result := control.result with input as base_input
+	result.status == "passed"
+	result.reason == null
 	result.details.services_missing_active_policy == set()
 	result.details.services_missing_recent_restore_point == set()
 	result.details.has_recent_restore_session == true
 	result.details.backup_admin_access_excessive == false
 }
 
-test_non_compliant_missing_active_policy if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_bak_1_1.result with input as {
-		"protection_policies": [
-			{"id": "p1", "service": "exchangeProtectionPolicy", "status": "active"},
-			{"id": "p2", "service": "sharePointProtectionPolicy", "status": "inactive"},
-			{"id": "p3", "service": "oneDriveForBusinessProtectionPolicy", "status": "active"},
-		],
-		"recent_restore_points": [
-			{"id": "rp1", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "mailboxProtectionUnit"},
-			{"id": "rp3", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "driveProtectionUnit"},
-		],
-		"restore_sessions": [
-			{"id": "s1", "status": "completed", "createdDateTime": "2026-06-01T00:00:00Z"},
-		],
-		"backup_admin_roles": [
-			{"role_name": "Microsoft 365 Backup Administrator", "member_count": 1, "members": [{"id": "1"}]},
-			{"role_name": "SharePoint Backup Administrator", "member_count": 0, "members": []},
-			{"role_name": "Exchange Backup Administrator", "member_count": 0, "members": []},
-		],
-		"roles_not_found": [],
-	}
-	result.compliant == false
-	"SharePoint" in result.details.services_missing_active_policy
+test_passed_at_admin_threshold if {
+	roles := [role("Microsoft 365 Backup Administrator", users(5)), role("SharePoint Backup Administrator", []), role("Exchange Backup Administrator", [])]
+	result := control.result with input as with_fields({"backup_admin_roles": roles})
+	result.status == "passed"
+	result.details.total_backup_admin_members == 5
+}
+
+# --- needs_review (there is no failed outcome for this control) ---
+
+test_needs_review_missing_active_policy if {
+	policies := [
+		{"id": "p1", "service": "exchangeProtectionPolicy", "status": "active"},
+		{"id": "p2", "service": "sharePointProtectionPolicy", "status": "inactive"},
+		{"id": "p3", "service": "oneDriveForBusinessProtectionPolicy", "status": "active"},
+	]
+	result := control.result with input as with_fields({"protection_policies": policies})
+	result.status == "indeterminate"
+	result.reason == "needs_review"
+	result.details.services_missing_active_policy == {"SharePoint"}
 	contains(result.message, "no active protection policy")
 }
 
-test_non_compliant_missing_recent_restore_point if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_bak_1_1.result with input as {
-		"protection_policies": [
-			{"id": "p1", "service": "exchangeProtectionPolicy", "status": "active"},
-			{"id": "p2", "service": "sharePointProtectionPolicy", "status": "active"},
-			{"id": "p3", "service": "oneDriveForBusinessProtectionPolicy", "status": "active"},
-		],
-		"recent_restore_points": [
-			{"id": "rp1", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "mailboxProtectionUnit"},
-			{"id": "rp2", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "siteProtectionUnit"},
-		],
-		"restore_sessions": [
-			{"id": "s1", "status": "completed", "createdDateTime": "2026-06-01T00:00:00Z"},
-		],
-		"backup_admin_roles": [
-			{"role_name": "Microsoft 365 Backup Administrator", "member_count": 1, "members": [{"id": "1"}]},
-			{"role_name": "SharePoint Backup Administrator", "member_count": 0, "members": []},
-			{"role_name": "Exchange Backup Administrator", "member_count": 0, "members": []},
-		],
-		"roles_not_found": [],
-	}
-	result.compliant == false
-	"OneDrive" in result.details.services_missing_recent_restore_point
-	contains(result.message, "no restore point within the last 24 hours")
+test_needs_review_missing_recent_restore_point if {
+	points := [{"id": "rp1", "protectionUnitType": "mailboxProtectionUnit"}, {"id": "rp3", "protectionUnitType": "driveProtectionUnit"}]
+	result := control.result with input as with_fields({"recent_restore_points": points})
+	result.status == "indeterminate"
+	result.reason == "needs_review"
+	result.details.services_missing_recent_restore_point == {"SharePoint"}
 }
 
-test_non_compliant_no_restore_session if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_bak_1_1.result with input as {
-		"protection_policies": [
-			{"id": "p1", "service": "exchangeProtectionPolicy", "status": "active"},
-			{"id": "p2", "service": "sharePointProtectionPolicy", "status": "active"},
-			{"id": "p3", "service": "oneDriveForBusinessProtectionPolicy", "status": "active"},
-		],
-		"recent_restore_points": [
-			{"id": "rp1", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "mailboxProtectionUnit"},
-			{"id": "rp2", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "siteProtectionUnit"},
-			{"id": "rp3", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "driveProtectionUnit"},
-		],
-		"restore_sessions": [],
-		"backup_admin_roles": [
-			{"role_name": "Microsoft 365 Backup Administrator", "member_count": 1, "members": [{"id": "1"}]},
-			{"role_name": "SharePoint Backup Administrator", "member_count": 0, "members": []},
-			{"role_name": "Exchange Backup Administrator", "member_count": 0, "members": []},
-		],
-		"roles_not_found": [],
-	}
-	result.compliant == false
-	result.details.has_recent_restore_session == false
-	result.message == "Regular backups non-compliant: no restore session recorded within the last 12 months"
-}
-
-test_non_compliant_stale_restore_session if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_bak_1_1.result with input as {
-		"protection_policies": [
-			{"id": "p1", "service": "exchangeProtectionPolicy", "status": "active"},
-			{"id": "p2", "service": "sharePointProtectionPolicy", "status": "active"},
-			{"id": "p3", "service": "oneDriveForBusinessProtectionPolicy", "status": "active"},
-		],
-		"recent_restore_points": [
-			{"id": "rp1", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "mailboxProtectionUnit"},
-			{"id": "rp2", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "siteProtectionUnit"},
-			{"id": "rp3", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "driveProtectionUnit"},
-		],
-		"restore_sessions": [
-			{"id": "s1", "status": "completed", "createdDateTime": "2023-01-01T00:00:00Z"},
-		],
-		"backup_admin_roles": [
-			{"role_name": "Microsoft 365 Backup Administrator", "member_count": 1, "members": [{"id": "1"}]},
-			{"role_name": "SharePoint Backup Administrator", "member_count": 0, "members": []},
-			{"role_name": "Exchange Backup Administrator", "member_count": 0, "members": []},
-		],
-		"roles_not_found": [],
-	}
-	result.compliant == false
+test_needs_review_no_restore_session if {
+	result := control.result with input as with_fields({"restore_sessions": []})
+	result.status == "indeterminate"
+	result.reason == "needs_review"
 	result.details.has_recent_restore_session == false
 }
 
-test_non_compliant_recent_but_failed_restore_session if {
-	# Directly covers the reviewer's finding: a recent session with a
-	# non-terminal-success status (failed, active, completedWithError)
-	# must not satisfy has_recent_restore_session just because it is recent.
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_bak_1_1.result with input as {
-		"protection_policies": [
-			{"id": "p1", "service": "exchangeProtectionPolicy", "status": "active"},
-			{"id": "p2", "service": "sharePointProtectionPolicy", "status": "active"},
-			{"id": "p3", "service": "oneDriveForBusinessProtectionPolicy", "status": "active"},
-		],
-		"recent_restore_points": [
-			{"id": "rp1", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "mailboxProtectionUnit"},
-			{"id": "rp2", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "siteProtectionUnit"},
-			{"id": "rp3", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "driveProtectionUnit"},
-		],
-		"restore_sessions": [
-			{"id": "s1", "status": "failed", "createdDateTime": "2026-08-19T00:00:00Z"},
-		],
-		"backup_admin_roles": [
-			{"role_name": "Microsoft 365 Backup Administrator", "member_count": 1, "members": [{"id": "1"}]},
-			{"role_name": "SharePoint Backup Administrator", "member_count": 0, "members": []},
-			{"role_name": "Exchange Backup Administrator", "member_count": 0, "members": []},
-		],
-		"roles_not_found": [],
-	}
-	result.compliant == false
-	result.details.has_recent_restore_session == false
+test_needs_review_stale_restore_session if {
+	sessions := [{"id": "s1", "status": "completed", "createdDateTime": days_ago(500)}]
+	result := control.result with input as with_fields({"restore_sessions": sessions})
+	result.status == "indeterminate"
+	result.reason == "needs_review"
 }
 
-test_non_compliant_excessive_backup_admin_access if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_bak_1_1.result with input as {
-		"protection_policies": [
-			{"id": "p1", "service": "exchangeProtectionPolicy", "status": "active"},
-			{"id": "p2", "service": "sharePointProtectionPolicy", "status": "active"},
-			{"id": "p3", "service": "oneDriveForBusinessProtectionPolicy", "status": "active"},
-		],
-		"recent_restore_points": [
-			{"id": "rp1", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "mailboxProtectionUnit"},
-			{"id": "rp2", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "siteProtectionUnit"},
-			{"id": "rp3", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "driveProtectionUnit"},
-		],
-		"restore_sessions": [
-			{"id": "s1", "status": "completed", "createdDateTime": "2026-06-01T00:00:00Z"},
-		],
-		"backup_admin_roles": [
-			{"role_name": "Microsoft 365 Backup Administrator", "member_count": 6, "members": [{"id": "1"}, {"id": "2"}, {"id": "3"}, {"id": "4"}, {"id": "5"}, {"id": "6"}]},
-			{"role_name": "SharePoint Backup Administrator", "member_count": 0, "members": []},
-			{"role_name": "Exchange Backup Administrator", "member_count": 0, "members": []},
-		],
-		"roles_not_found": [],
-	}
-	result.compliant == false
-	result.details.backup_admin_access_excessive == true
+test_needs_review_recent_but_failed_restore_session if {
+	sessions := [{"id": "s1", "status": "failed", "createdDateTime": days_ago(30)}]
+	result := control.result with input as with_fields({"restore_sessions": sessions})
+	result.status == "indeterminate"
+	result.reason == "needs_review"
+}
+
+test_needs_review_excessive_backup_admin_access if {
+	roles := [role("Microsoft 365 Backup Administrator", users(4)), role("SharePoint Backup Administrator", users(2)), role("Exchange Backup Administrator", [])]
+	result := control.result with input as with_fields({"backup_admin_roles": roles})
+	result.status == "indeterminate"
+	result.reason == "needs_review"
 	result.details.total_backup_admin_members == 6
-	contains(result.message, "exceeds the threshold")
+	result.details.backup_admin_access_excessive == true
 }
 
-test_compliant_at_admin_threshold if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_bak_1_1.result with input as {
-		"protection_policies": [
-			{"id": "p1", "service": "exchangeProtectionPolicy", "status": "active"},
-			{"id": "p2", "service": "sharePointProtectionPolicy", "status": "active"},
-			{"id": "p3", "service": "oneDriveForBusinessProtectionPolicy", "status": "active"},
-		],
-		"recent_restore_points": [
-			{"id": "rp1", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "mailboxProtectionUnit"},
-			{"id": "rp2", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "siteProtectionUnit"},
-			{"id": "rp3", "protectionDateTime": "2026-08-19T00:00:00Z", "expirationDateTime": "2027-08-19T00:00:00Z", "protectionUnitType": "driveProtectionUnit"},
-		],
-		"restore_sessions": [
-			{"id": "s1", "status": "completed", "createdDateTime": "2026-06-01T00:00:00Z"},
-		],
-		"backup_admin_roles": [
-			{"role_name": "Microsoft 365 Backup Administrator", "member_count": 5, "members": [{"id": "1"}, {"id": "2"}, {"id": "3"}, {"id": "4"}, {"id": "5"}]},
-			{"role_name": "SharePoint Backup Administrator", "member_count": 0, "members": []},
-			{"role_name": "Exchange Backup Administrator", "member_count": 0, "members": []},
-		],
+test_needs_review_nothing_configured_lists_every_reason if {
+	result := control.result with input as {
+		"protection_policies": [],
+		"recent_restore_points": [],
+		"restore_sessions": [],
+		"backup_admin_roles": good_roles,
 		"roles_not_found": [],
 	}
-	result.compliant == true
-	result.details.backup_admin_access_excessive == false
+	result.status == "indeterminate"
+	result.reason == "needs_review"
+	contains(result.message, "no active protection policy")
+	contains(result.message, "no restore point")
+	contains(result.message, "no completed restore session")
 }
 
-test_non_compliant_nothing_configured if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_bak_1_1.result with input as {
+test_never_failed_even_when_everything_is_missing if {
+	result := control.result with input as {
 		"protection_policies": [],
 		"recent_restore_points": [],
 		"restore_sessions": [],
 		"backup_admin_roles": [],
-		"roles_not_found": ["Microsoft 365 Backup Administrator", "SharePoint Backup Administrator", "Exchange Backup Administrator"],
+		"roles_not_found": [],
 	}
-	result.compliant == false
-	count(result.details.services_missing_active_policy) == 3
-	result.details.backup_admin_roles_not_found == ["Microsoft 365 Backup Administrator", "SharePoint Backup Administrator", "Exchange Backup Administrator"]
+	result.status != "failed"
+	result.reason == "needs_review"
 }
 
 test_result_details_structure if {
-	result := data.essential_eight.asd_essential_eight.v2025.control_e8_bak_1_1.result with input as {
-		"protection_policies": [
-			{"id": "p1", "service": "exchangeProtectionPolicy", "status": "active"},
-		],
-		"recent_restore_points": [],
-		"restore_sessions": [],
-		"backup_admin_roles": [],
-		"roles_not_found": [],
-		"detected_vendors": [{"vendor": "Veeam", "matched_app_name": "Veeam Data Cloud for Microsoft 365"}],
-	}
-	_ = result.compliant
-	_ = result.message
-	_ = result.details.services_missing_active_policy
-	_ = result.details.services_missing_recent_restore_point
-	_ = result.details.has_recent_restore_session
-	_ = result.details.restore_session_count
-	_ = result.details.total_backup_admin_members
-	_ = result.details.backup_admin_threshold
-	_ = result.details.backup_admin_access_excessive
-	_ = result.details.backup_admin_roles_not_found
-	result.details.detected_vendors == [{"vendor": "Veeam", "matched_app_name": "Veeam Data Cloud for Microsoft 365"}]
+	result := control.result with input as base_input
+	result.details.backup_admin_threshold == 5
+	result.details.restore_session_count == 1
+	result.details.backup_admin_roles_not_found == []
+}
+
+# --- evidence_unavailable ---
+
+test_evidence_unavailable_protection_policies_not_a_list if {
+	result := control.result with input as with_fields({"protection_policies": null})
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_recent_restore_points_missing if {
+	result := control.result with input as object.remove(base_input, ["recent_restore_points"])
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_restore_sessions_not_a_list if {
+	result := control.result with input as with_fields({"restore_sessions": "none"})
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_backup_admin_roles_missing if {
+	result := control.result with input as object.remove(base_input, ["backup_admin_roles"])
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_roles_not_found_missing if {
+	result := control.result with input as object.remove(base_input, ["roles_not_found"])
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_role_without_members_list if {
+	roles := [{"role_name": "Microsoft 365 Backup Administrator", "member_count": 2}]
+	result := control.result with input as with_fields({"backup_admin_roles": roles})
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
+}
+
+test_evidence_unavailable_input_empty if {
+	result := control.result with input as {}
+	result.status == "indeterminate"
+	result.reason == "evidence_unavailable"
 }

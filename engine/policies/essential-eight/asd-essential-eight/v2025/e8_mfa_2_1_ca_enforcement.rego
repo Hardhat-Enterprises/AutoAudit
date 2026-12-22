@@ -10,9 +10,11 @@
 #   Eight requirement, which requires MFA to be applied in specific access
 #   scenarios.
 #
-#   A compliant result requires at least one enabled Conditional Access policy
-#   that: (1) requires MFA as a grant control, (2) covers privileged users or
-#   all users, and (3) applies to all cloud apps (covering M365 services).
+#   A passed result requires at least one enabled Conditional Access policy that
+#   requires MFA, targets all users, applies to all cloud apps (covering M365
+#   services) and has no exclusions. If the only qualifying policies have
+#   exclusions or target a subset of users (roles or groups), the collector
+#   can't confirm full coverage, so the result is sent for review.
 #
 #   Research reference: 26T1-SEC-EG-001, 26T1-SEC-EG-003
 #
@@ -38,136 +40,158 @@ package essential_eight.asd_essential_eight.v2025.control_e8_mfa_2_1
 
 import rego.v1
 
-# ---------------------------------------------------------------------------
-# Default result (returned if no rule below fires successfully)
-# ---------------------------------------------------------------------------
-
 default result := {
-    "compliant": false,
-    "message": "Unable to evaluate MFA enforcement: no Conditional Access policy data available",
-    "details": {},
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
 }
 
 # ---------------------------------------------------------------------------
-# Helper rules
+# Evidence
 # ---------------------------------------------------------------------------
 
-# Policies that require MFA AND cover all M365 services (all cloud apps)
-# AND target all users. This is the strongest form of MFA enforcement —
-# it covers privileged users implicitly and extends across the full
-# Essential Eight scope.
-mfa_all_users_all_apps := [p |
-    some p in input.policies_requiring_mfa_for_all_users
-    p.targets_all_apps == true
+# Undefined when the key is missing or not a list
+all_users_policies := input.policies_requiring_mfa_for_all_users if is_array(input.policies_requiring_mfa_for_all_users)
+
+privileged_role_policies := input.policies_requiring_mfa_for_privileged_roles if is_array(input.policies_requiring_mfa_for_privileged_roles)
+
+lists_present if {
+	all_users_policies
+	privileged_role_policies
+}
+
+all_policies := array.concat(all_users_policies, privileged_role_policies)
+
+# Every policy must say whether it covers all apps. Those that do must also say
+# whether they have exclusions and whether they target all users
+policy_flags_usable(p) if {
+	is_boolean(object.get(p, "targets_all_apps", null))
+	object.get(p, "targets_all_apps", null) == false
+}
+
+policy_flags_usable(p) if {
+	object.get(p, "targets_all_apps", null) == true
+	is_boolean(object.get(p, "has_exclusions", null))
+	is_boolean(object.get(p, "targets_all_users", null))
+}
+
+all_flags_usable if {
+	every p in all_policies {
+		policy_flags_usable(p)
+	}
+}
+
+# Enough evidence to decide passed, failed or needs_review
+evidence_complete if {
+	lists_present
+	all_flags_usable
+}
+
+evidence_problem := "policies_requiring_mfa_for_all_users or policies_requiring_mfa_for_privileged_roles is missing or not a list" if {
+	not lists_present
+} else := "One or more MFA policies are missing a usable targets_all_apps, has_exclusions or targets_all_users value"
+
+# ---------------------------------------------------------------------------
+# Classification
+# ---------------------------------------------------------------------------
+
+# MFA policies that apply to all cloud apps (covers Microsoft 365 services)
+qualifying_policies := [p |
+	some p in all_policies
+	object.get(p, "targets_all_apps", null) == true
 ]
 
-# Policies that require MFA AND cover all M365 services
-# AND specifically target privileged directory roles.
-# This is the minimum enforcement expected by the Essential Eight for
-# the baseline (targeting privileged users specifically).
-mfa_privileged_roles_all_apps := [p |
-    some p in input.policies_requiring_mfa_for_privileged_roles
-    p.targets_all_apps == true
+# Qualifying policies that also target all users with no exclusions AKA full coverage
+full_coverage_policies := [p |
+	some p in qualifying_policies
+	object.get(p, "targets_all_users", null) == true
+	object.get(p, "has_exclusions", null) == false
 ]
 
-# Combined: any policy that satisfies MFA + M365 coverage
-# for either all users or privileged roles specifically.
-qualifying_policies := array.concat(mfa_all_users_all_apps, mfa_privileged_roles_all_apps)
-
-# Is there at least one qualifying policy?
-has_qualifying_policy if {
-    count(qualifying_policies) > 0
-}
-
-# Does any qualifying policy have broad exclusions that could undermine coverage?
-# Exclusions are flagged as a warning in the details — they are not an automatic
-# fail, but should be reviewed by an assessor.
-policies_with_exclusions := [p |
-    some p in qualifying_policies
-    p.has_exclusions == true
+# Qualifying policies that can't be confirmed as full coverage: they have
+# exclusions, or target only some users (roles or groups)
+review_policies := [p |
+	some p in qualifying_policies
+	not is_full_coverage(p)
 ]
 
-# ---------------------------------------------------------------------------
-# Compliance message helpers
-# ---------------------------------------------------------------------------
-
-compliant_msg := msg if {
-    has_qualifying_policy
-    count(policies_with_exclusions) == 0
-    msg := sprintf(
-        "MFA is enforced via %d Conditional Access policy(ies) covering privileged users and Microsoft 365 services with no exclusions detected",
-        [count(qualifying_policies)],
-    )
+is_full_coverage(p) if {
+	object.get(p, "targets_all_users", null) == true
+	object.get(p, "has_exclusions", null) == false
 }
 
-compliant_msg := msg if {
-    has_qualifying_policy
-    count(policies_with_exclusions) > 0
-    msg := sprintf(
-        "MFA is enforced via %d Conditional Access policy(ies) covering privileged users and Microsoft 365 services, but %d policy(ies) contain exclusions that should be reviewed",
-        [count(qualifying_policies), count(policies_with_exclusions)],
-    )
-}
+policy_name(p) := object.get(p, "display_name", null)
 
-non_compliant_msg := "No enabled Conditional Access policy found that requires MFA for privileged users or all users and covers Microsoft 365 services (all cloud apps)" if {
-    not has_qualifying_policy
+# Counts and names shared by every evaluated result.
+details := {
+	"total_ca_policies": object.get(input, "total_policies", null),
+	"enabled_ca_policies": object.get(input, "enabled_policies_count", null),
+	"mfa_policies_count": object.get(input, "mfa_policies_count", null),
+	"qualifying_policies_count": count(qualifying_policies),
+	"full_coverage_policy_names": [policy_name(p) | some p in full_coverage_policies],
+	"review_policies": [{
+		"display_name": policy_name(p),
+		"has_exclusions": object.get(p, "has_exclusions", null),
+		"targets_all_users": object.get(p, "targets_all_users", null),
+	} |
+		some p in review_policies
+	],
+	"privileged_roles_in_tenant": object.get(input, "privileged_roles_count", null),
+	"all_mfa_policy_names": object.get(input, "all_mfa_policy_names", []),
 }
 
 # ---------------------------------------------------------------------------
-# Main result rule
+# Results
 # ---------------------------------------------------------------------------
 
-result := output if {
-    # Confirm we have usable input data before evaluating
-    total := input.total_policies
-    enabled := input.enabled_policies_count
-    has_qualifying_policy
-    msg := compliant_msg
-
-    output := {
-        "compliant": true,
-        "message": msg,
-        "details": {
-            # Policy counts for dashboard display
-            "total_ca_policies": total,
-            "enabled_ca_policies": enabled,
-            "mfa_policies_count": input.mfa_policies_count,
-            "qualifying_policies_count": count(qualifying_policies),
-
-            # Qualifying policy names (for report evidence)
-            "qualifying_policy_names": [p.display_name | some p in qualifying_policies],
-
-            # Exclusion warning (for assessor review)
-            "policies_with_exclusions": [p.display_name | some p in policies_with_exclusions],
-            "exclusions_detected": count(policies_with_exclusions) > 0,
-
-            # Evidence: privileged roles found in tenant
-            "privileged_roles_in_tenant": input.privileged_roles_count,
-
-            # All MFA policy names (supporting evidence)
-            "all_mfa_policy_names": input.all_mfa_policy_names,
-        },
-    }
+# 1. evidence_unavailable - not enough evidence to decide
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": evidence_problem,
+	"details": {},
+} if {
+	not evidence_complete
 }
 
-result := output if {
-    total := input.total_policies
-    enabled := input.enabled_policies_count
-    not has_qualifying_policy
+# 2. pass - at least one policy requires MFA for all users on all apps with no exclusions
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": sprintf(
+		"MFA is enforced via %d Conditional Access policy(ies) covering all users and Microsoft 365 services with no exclusions",
+		[count(full_coverage_policies)],
+	),
+	"details": details,
+} if {
+	evidence_complete
+	count(full_coverage_policies) > 0
+}
 
-    output := {
-        "compliant": false,
-        "message": non_compliant_msg,
-        "details": {
-            "total_ca_policies": total,
-            "enabled_ca_policies": enabled,
-            "mfa_policies_count": input.mfa_policies_count,
-            "qualifying_policies_count": 0,
-            "qualifying_policy_names": [],
-            "policies_with_exclusions": [],
-            "exclusions_detected": false,
-            "privileged_roles_in_tenant": input.privileged_roles_count,
-            "all_mfa_policy_names": input.all_mfa_policy_names,
-        },
-    }
+# 3. fail - No MFA policy covers all cloud apps
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": "No enabled Conditional Access policy found that requires MFA for privileged users or all users and covers Microsoft 365 services (all cloud apps)",
+	"details": details,
+} if {
+	evidence_complete
+	count(qualifying_policies) == 0
+}
+
+# 4. needs_review - MFA policies cover all cloud apps, but every one has exclusions
+# or targets only some users (roles or groups), so full coverage can't be confirmed
+result := {
+	"status": "indeterminate",
+	"reason": "needs_review",
+	"message": sprintf(
+		"%d MFA Conditional Access policy(ies) cover all cloud apps but each has exclusions or targets only some users; confirm privileged users and all required users are covered",
+		[count(review_policies)],
+	),
+	"details": details,
+} if {
+	evidence_complete
+	count(qualifying_policies) > 0
+	count(full_coverage_policies) == 0
 }

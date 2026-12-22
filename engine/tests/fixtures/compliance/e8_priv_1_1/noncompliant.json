@@ -1,0 +1,51 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-PRIV-1.1",
+  "scenario": "Six administrators synced from on-premises Active Directory",
+  "input": {
+    "admin_accounts": [
+      {
+        "userPrincipalName": "admin@test.com",
+        "displayName": "Administrator",
+        "on_premises_sync_enabled": true,
+        "admin_roles": ["Global Administrator"]
+      },
+      {
+        "userPrincipalName": "admin2@test.com",
+        "displayName": "Administrator 2",
+        "on_premises_sync_enabled": true,
+        "admin_roles": ["Global Administrator"]
+      },
+      {
+        "userPrincipalName": "admin3@test.com",
+        "displayName": "Administrator 3",
+        "on_premises_sync_enabled": true,
+        "admin_roles": ["Global Administrator"]
+      },
+      {
+        "userPrincipalName": "admin4@test.com",
+        "displayName": "Administrator 4",
+        "on_premises_sync_enabled": true,
+        "admin_roles": ["Global Administrator"]
+      },
+      {
+        "userPrincipalName": "admin5@test.com",
+        "displayName": "Administrator 5",
+        "on_premises_sync_enabled": true,
+        "admin_roles": ["Global Administrator"]
+      },
+      {
+        "userPrincipalName": "admin6 @test.com",
+        "displayName": "Administrator 6",
+        "on_premises_sync_enabled": true,
+        "admin_roles": ["Global Administrator"]
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed",
+    "reason": null
+  }
+}
