@@ -1,0 +1,25 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-MAC-1.4",
+  "scenario": "Word has no macro policy and Excel has an unknown state",
+  "input": {
+    "macro_settings_found": true,
+    "settings": [
+      {
+        "application": "Excel",
+        "state": "unknown",
+        "assigned": true
+      },
+      {
+        "application": "PowerPoint",
+        "state": "enabled",
+        "assigned": true
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

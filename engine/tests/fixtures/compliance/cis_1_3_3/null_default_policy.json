@@ -9,6 +9,7 @@
     "default_policy": null
   },
   "expected": {
-    "compliant": false
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
   }
 }

@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "5.1.4.6",
+  "scenario": "Failed",
+  "input": {
+    "allowed_to_read_bitlocker_keys_for_owned_device": true
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

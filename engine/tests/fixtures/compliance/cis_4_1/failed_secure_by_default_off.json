@@ -1,0 +1,14 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "4.1",
+  "scenario": "Failed secure by default off",
+  "input": {
+    "secure_by_default": false,
+    "is_scheduled_action_enabled": true
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

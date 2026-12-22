@@ -19,28 +19,50 @@ package cis.microsoft_365_foundations.v6_0_0.control_5_3_2
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Unable to determine guest access reviews",
+  "status": null,
+  "reason": null,
+  "message": "Unable to evaluate this control",
   "details": {},
+}
+
+status_for(true) := "passed"
+status_for(false) := "failed"
+
+evidence_complete if {
+  is_array(input.access_review_definitions)
+}
+
+result := {
+  "status": "indeterminate",
+  "reason": "evidence_unavailable",
+  "message": "Unable to determine guest access reviews",
+  "details": {"evidence_available": false},
+} if {
+  not evidence_complete
 }
 
 default compliant := false
 
-compliant if { input.has_guest_reviews == true }
+compliant if guest_review_count > 0
 
-msg := "Guest user access reviews are configured" if { compliant }
-msg := "No guest user access reviews are configured" if { not compliant }
+guest_review_count := count([review |
+  some review in input.access_review_definitions
+  contains(lower(review.scope.query), "guest")
+])
+
+msg := "Guest user access reviews are configured" if compliant
+msg := "No guest user access reviews are configured" if not compliant
 
 result := output if {
-  has := input.has_guest_reviews
+  evidence_complete
 
   output := {
-    "compliant": compliant,
+    "status": status_for(compliant),
+    "reason": null,
     "message": msg,
     "details": {
-      "total_reviews": input.total_reviews,
-      "guest_reviews_count": input.guest_reviews_count,
+      "total_reviews": count(input.access_review_definitions),
+      "guest_reviews_count": guest_review_count,
     },
   }
 }
-

@@ -1,0 +1,30 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-MAC-1.4",
+  "scenario": "Failure with missing data",
+  "input": {
+    "macro_settings_found": true,
+    "settings": [
+      {
+        "application": "Word",
+        "state": "disabled",
+        "assigned": true
+      },
+      {
+        "application": "Excel",
+        "state": "unknown",
+        "assigned": true
+      },
+      {
+        "application": "PowerPoint",
+        "state": "enabled",
+        "assigned": true
+      }
+    ]
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

@@ -22,36 +22,55 @@ package cis.microsoft_365_foundations.v6_0_0.control_1_3_5
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Evaluation failed: unable to retrieve Microsoft Forms settings",
-  "details": {}
+  "status": null,
+  "reason": null,
+  "message": "Unable to evaluate this control",
+  "details": {},
 }
 
-result := output if {
-  enabled := input.internal_phishing_protection_enabled
+enabled := object.get(input, "internal_phishing_protection_enabled", null)
 
-  output := {
-    "compliant": enabled == true,
-    "message": generate_message(enabled),
-    "affected_resources": generate_affected(enabled),
-    "details": {
-      "internal_phishing_protection_enabled": enabled,
-      "external_sharing_enabled": input.external_sharing_enabled,
-      "external_send_form_enabled": input.external_send_form_enabled,
-      "external_share_collaborating_enabled": input.external_share_collaborating_enabled,
-      "external_share_template_enabled": input.external_share_template_enabled,
-      "external_share_result_enabled": input.external_share_result_enabled,
-      "bing_search_enabled": input.bing_search_enabled,
-      "record_identity_by_default_enabled": input.record_identity_by_default_enabled,
-      "collector_error": input.collector_error
-    }
-  }
+forms_details := {
+  "internal_phishing_protection_enabled": enabled,
+  "external_sharing_enabled": object.get(input, "external_sharing_enabled", null),
+  "external_send_form_enabled": object.get(input, "external_send_form_enabled", null),
+  "external_share_collaborating_enabled": object.get(input, "external_share_collaborating_enabled", null),
+  "external_share_template_enabled": object.get(input, "external_share_template_enabled", null),
+  "external_share_result_enabled": object.get(input, "external_share_result_enabled", null),
+  "bing_search_enabled": object.get(input, "bing_search_enabled", null),
+  "record_identity_by_default_enabled": object.get(input, "record_identity_by_default_enabled", null),
+  "collector_error": object.get(input, "collector_error", null),
 }
 
-generate_message(true) := "Microsoft Forms internal phishing protection is enabled"
-generate_message(false) := "Microsoft Forms internal phishing protection is not enabled"
-generate_message(null) := "Unable to determine Microsoft Forms internal phishing protection setting"
+# Runs first. The setting must come back as a real true/false value.
+evidence_complete if is_boolean(enabled)
 
-generate_affected(true) := []
-generate_affected(false) := ["Microsoft Forms internal phishing protection is disabled"]
-generate_affected(null) := ["Microsoft Forms internal phishing protection setting unknown"]
+result := {
+  "status": "indeterminate",
+  "reason": "evidence_unavailable",
+  "message": "Unable to determine Microsoft Forms internal phishing protection setting",
+  "affected_resources": [],
+  "details": forms_details,
+} if {
+  not evidence_complete
+}
+
+result := {
+  "status": "passed",
+  "reason": null,
+  "message": "Microsoft Forms internal phishing protection is enabled",
+  "affected_resources": [],
+  "details": forms_details,
+} if {
+  enabled == true
+}
+
+result := {
+  "status": "failed",
+  "reason": null,
+  "message": "Microsoft Forms internal phishing protection is not enabled",
+  "affected_resources": ["Microsoft Forms internal phishing protection is disabled"],
+  "details": forms_details,
+} if {
+  enabled == false
+}

@@ -19,24 +19,42 @@ package cis.microsoft_365_foundations.v6_0_0.control_5_1_4_6
 import rego.v1
 
 default result := {
-  "compliant": false,
-  "message": "Unable to determine allowedToReadBitlockerKeysForOwnedDevice",
-  "details": {},
+	"status": null,
+	"reason": null,
+	"message": "Unable to evaluate this control",
+	"details": {},
 }
 
-compliant_value := true if { input.allowed_to_read_bitlocker_keys_for_owned_device == false } else := false if { true }
+value := object.get(input, "allowed_to_read_bitlocker_keys_for_owned_device", null)
 
-msg := "Users are restricted from recovering BitLocker keys (allowedToReadBitlockerKeysForOwnedDevice=false)" if { input.allowed_to_read_bitlocker_keys_for_owned_device == false } else := "Users can recover BitLocker keys (allowedToReadBitlockerKeysForOwnedDevice=true)" if { input.allowed_to_read_bitlocker_keys_for_owned_device == true } else := "Unable to determine allowedToReadBitlockerKeysForOwnedDevice" if { true }
+# Runs first. The setting must come back as a real true/false value.
+evidence_complete if is_boolean(value)
 
-result := out if {
-  value := input.allowed_to_read_bitlocker_keys_for_owned_device
+details := {"allowed_to_read_bitlocker_keys_for_owned_device": value}
 
-  out := {
-    "compliant": compliant_value,
-    "message": msg,
-    "details": {
-      "allowed_to_read_bitlocker_keys_for_owned_device": value,
-    },
-  }
+result := {
+	"status": "indeterminate",
+	"reason": "evidence_unavailable",
+	"message": "Unable to determine allowedToReadBitlockerKeysForOwnedDevice",
+	"details": {"allowed_to_read_bitlocker_keys_for_owned_device": value},
+} if {
+	not evidence_complete
 }
 
+result := {
+	"status": "passed",
+	"reason": null,
+	"message": "Users are restricted from recovering BitLocker keys (allowedToReadBitlockerKeysForOwnedDevice=false)",
+	"details": details,
+} if {
+	value == false
+}
+
+result := {
+	"status": "failed",
+	"reason": null,
+	"message": "Users can recover BitLocker keys (allowedToReadBitlockerKeysForOwnedDevice=true)",
+	"details": details,
+} if {
+	value == true
+}

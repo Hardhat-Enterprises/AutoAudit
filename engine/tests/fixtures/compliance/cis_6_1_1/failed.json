@@ -1,0 +1,13 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "6.1.1",
+  "scenario": "Failed",
+  "input": {
+    "audit_disabled": true
+  },
+  "expected": {
+    "status": "failed"
+  }
+}

@@ -7,6 +7,8 @@ name: Backfill All PR Labels (existing open PRs)
 on:
   workflow_dispatch: {}
 
+permissions: {} # least privilege: no default access; each job requests what it needs
+
 jobs:
   list-open-prs:
     runs-on: ubuntu-latest

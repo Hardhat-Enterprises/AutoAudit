@@ -1,0 +1,14 @@
+{
+  "framework": "essential-eight",
+  "benchmark": "asd-essential-eight",
+  "version": "v2025",
+  "control_id": "E8-UAH-2.1",
+  "scenario": "Passed",
+  "input": {
+    "office_child_process_rule_found": true,
+    "office_child_process_rule_state": "block"
+  },
+  "expected": {
+    "status": "passed"
+  }
+}
