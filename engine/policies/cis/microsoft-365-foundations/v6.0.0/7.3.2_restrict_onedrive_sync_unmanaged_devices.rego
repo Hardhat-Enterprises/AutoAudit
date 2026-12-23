@@ -30,8 +30,20 @@ default result := {
 
 #checks whether the OneDrive sync restriction setting
 #contains a valid Boolean value
-evidence_complete if {
+restriction_setting_valid if {
     is_boolean(input.is_unmanaged_sync_client_for_tenant_restricted)
+}
+
+#evidence is complete when restrictions are disabled
+evidence_complete if {
+    input.is_unmanaged_sync_client_for_tenant_restricted == false
+}
+
+#evidence is complete when restrictions are enabled
+#and the domain list is valid
+evidence_complete if {
+    input.is_unmanaged_sync_client_for_tenant_restricted == true
+    domain_list_valid
 }
 
 #validates domain list and checks that each domain
@@ -75,9 +87,12 @@ result := {
     "status": "indeterminate",
     "reason": "evidence_unavailable",
     "message": "OneDrive sync restriction setting is missing or invalid",
-    "details": {"evidence_available": false},
+    "details": {
+        "evidence_available": false,
+        "invalid_field": "is_unmanaged_sync_client_for_tenant_restricted"
+    },
 } if {
-    not evidence_complete
+    not restriction_setting_valid
 }    
 
 #returns an indeterminate outcome when OneDrive sync
@@ -87,7 +102,10 @@ result := {
     "status": "indeterminate",
     "reason": "evidence_unavailable",
     "message": "Domain list is missing or invalid.",
-    "details": {"evidence_available": false},
+    "details": {
+        "evidence_available": false,
+        "invalid_field": "allowed_domain_list"
+    },
 } if {
     input.is_unmanaged_sync_client_for_tenant_restricted == true
     not domain_list_valid
@@ -108,20 +126,39 @@ result := {
         "allowed_domain_count": count(input.allowed_domain_list) #count the domains
     },
 } if {
+    evidence_complete
     needs_review
 }    
 
-#returns a failed outcome when sufficient evidence confirms
-#that the organisation doesn't meet CIS 7.3.2 requirements.
-#the restriction setting is included to support the findings. 
+#returns a failed outcome when OneDrive sync 
+#restrictions are disabled. 
 result := {
     "status": "failed",
     "reason": null,
-    "message": "OneDrive sync restrictions are disabled or no allowed domain GUIDs are configured.",
+    "message": "OneDrive sync restrictions are disabled.",
     "details": {
         "evidence_available": true,
-        "is_unmanaged_sync_client_for_tenant_restricted": input.is_unmanaged_sync_client_for_tenant_restricted 
+        "is_unmanaged_sync_client_for_tenant_restricted": false
     },
 } if {
+    evidence_complete
     failed
+    input.is_unmanaged_sync_client_for_tenant_restricted == false
+}
+
+#returns a failed outcome when OneDrive sync restrictions
+#are enabled but no allowed domains are configured.
+result := {
+    "status": "failed",
+    "reason": null,
+    "message": "OneDrive sync restrictions are enabled but no allowed domain GUIDs are configured.",
+    "details": {
+        "evidence_available": true,
+        "is_unmanaged_sync_client_for_tenant_restricted": true,
+        "allowed_domain_count": count(input.allowed_domain_list)
+    },
+} if {
+    evidence_complete
+    failed
+    input.is_unmanaged_sync_client_for_tenant_restricted == true
 }
