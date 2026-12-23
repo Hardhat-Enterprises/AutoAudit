@@ -2064,10 +2064,7 @@
       "data_collector_id": "sharepoint.pnp.tenant",
       "policy_file": "7.3.2_restrict_onedrive_sync_unmanaged_devices.rego",
       "requires_permissions": ["SharePoint.Admin"],
-      "notes": "notes": "Returns failed when OneDrive sync restrictions are disabled or no allowed domains are configured. 
-      Returns indeterminate with evidence_unavailable when required evidence is missing or invalid. 
-      Returns indeterminate with needs_review when valid domain GUIDs are configured, 
-      as they cannot be automatically verified against approved Active Directory domains."
+      "notes": "Returns failed when OneDrive sync restrictions are disabled or no allowed domains are configured. Returns indeterminate with evidence_unavailable when required evidence is missing or invalid. Returns indeterminate with needs_review when valid domain GUIDs are configured, as they cannot be automatically verified against approved Active Directory domains."
     },
     {
       "control_id": "8.1.1",
