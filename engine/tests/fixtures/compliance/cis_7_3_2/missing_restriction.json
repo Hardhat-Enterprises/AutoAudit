@@ -5,9 +5,7 @@
   "control_id": "7.3.2",
   "scenario": "OneDrive sync restriction setting missing from collected evidence",
   "input": {
-    "allowed_domain_list": [
-      "786548dd-877b-4760-a749-6b1efbc1190a"
-    ]
+    "allowed_domain_list": ["786548dd-877b-4760-a749-6b1efbc1190a"]
   },
   "expected": {
     "status": "indeterminate",
