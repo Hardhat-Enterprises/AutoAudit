@@ -91,6 +91,5 @@ class PnpTenantDataCollector(BasePowerShellCollector):
             ),
             "email_attestation_required": tenant.get("EmailAttestationRequired"),
             "email_attestation_reauth_days": tenant.get("EmailAttestationReAuthDays"),
-            "allowed_domain_list": sync_client_restriction.get("AllowedDomainList")
-            or [],
+            "allowed_domain_list": sync_client_restriction.get("AllowedDomainList"),
         }

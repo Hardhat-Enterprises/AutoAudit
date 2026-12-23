@@ -1,0 +1,14 @@
+{
+  "framework": "cis",
+  "benchmark": "microsoft-365-foundations",
+  "version": "v6.0.0",
+  "control_id": "7.3.2",
+  "scenario": "OneDrive sync restrictions enabled but domain list evidence is missing",
+  "input": {
+    "is_unmanaged_sync_client_for_tenant_restricted": true
+  },
+  "expected": {
+    "status": "indeterminate",
+    "reason": "evidence_unavailable"
+  }
+}
