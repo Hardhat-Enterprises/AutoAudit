@@ -6,9 +6,7 @@
   "scenario": "OneDrive sync restrictions enabled with valid domain GUIDs",
   "input": {
     "is_unmanaged_sync_client_for_tenant_restricted": true,
-    "allowed_domain_list": [
-      "786548dd-877b-4760-a749-6b1efbc1190a"
-    ]
+    "allowed_domain_list": ["786548dd-877b-4760-a749-6b1efbc1190a"]
   },
   "expected": {
     "status": "indeterminate",
