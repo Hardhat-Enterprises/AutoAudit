@@ -123,18 +123,26 @@ Setting `ready` too early dispatches a half-finished control into live scans.
 
 How to bring the stack up: [Getting Started](../GETTING_STARTED.md). SharePoint-specific runtime: [SharePoint local runtime](sharepoint-local-runtime.md).
 
-## 10. Tenant failure versus runtime error
+## 10. Interpret the scan result
 
 | Outcome | Meaning |
 | --- | --- |
-| **Passed** | Policy ran; tenant matches the requirement |
-| **Failed** | Policy ran; tenant does not match. This is successful automation |
-| **Skipped** | Control was not dispatched (`not_started`, `manual`, and similar) |
-| **Error** | Collection or evaluation broke (auth, unknown collector, HTTP 403, crash) |
+| `passed` | Conclusive evidence shows the tenant meets the requirement. |
+| `failed` | Conclusive evidence shows the tenant falls short of the requirement. |
+| `indeterminate` | The policy ran but could not decide from the available evidence. Check the reason. |
+| `not_assessable` | The worker found a control marked `manual` in metadata. A person must assess it. |
+| `skipped` | The worker did not run the automated check in this scan, for example because the control is deferred. |
+| `error` | Collection or evaluation failed, or the policy returned an invalid result. |
+| `pending` | The scan is waiting for a final outcome for this control. |
+
+- `evidence_unavailable` means the evidence needed to decide is missing, incomplete, or malformed. For example, control 1.2.2 may lack the mailbox sign-in status.
+- `needs_review` means the evidence is available and requires human judgment. An MFA exclusion that needs documented approval is one example.
+
+See the [policy result contract](policy-result-contract.md) for the complete return rules and the [TEAM-022 control status list](../compliance/control-status-list.md) for per-control details.
 
 A failed 1.2.2 result because a shared mailbox still allows sign-in is a tenant finding. An error because Exchange PowerShell could not run is an implementation or runtime problem.
 
-Confirm the dashboard (or scan API) shows the same status the worker wrote. Passing unit tests alone does not prove the Worker, OPA, and UI are using your files.
+Confirm the scan API reports the status and, for `indeterminate` results, the reason the worker saved. Passing unit tests alone does not prove the Worker, OPA, and UI are using your files.
 
 ## Recommended sequence
 

@@ -8,19 +8,23 @@ control can be checked by code. Some settings have no API, some live
 in admin portals that only a human can open, and some require a
 judgment call that a script cannot make.
 
-This document lists the 14 controls that fall into that category,
-explains why each one cannot be automated right now, and specifies
-what an auditor needs to provide as evidence.
+During an automated scan, the worker records any selected control marked
+`manual` in metadata as `not_assessable`. An auditor assesses the control
+using its manual verification template and supporting evidence.
 
-Each row in the control register below maps directly to one record in
-the ControlVerificationTemplate table that the backend builds.
-Without this classification, that table has no content and auditors
-have no guidance when they open a pending manual control.
+An automated policy can return `indeterminate` with reason `needs_review`
+when it collects evidence that requires a person's judgment. The
+[policy result contract](../engine/policy-result-contract.md) defines
+both outcomes. See the [TEAM-022 control status list](control-status-list.md)
+for each control's current classification.
 
-## Two sub-categories
+The historical classification below documents the rationale and evidence
+requirements used to define the backend's `ControlVerificationTemplate`
+records.
 
-Not all 14 controls are manual for the same reason. It helps to split
-them into two groups.
+## Historical classification categories
+
+The original classification grouped controls by the reason manual review was required.
 
 **Truly manual — no API exists:**
 1.1.2, 1.3.8, 2.2.1, 2.4.3, 5.1.2.1, 5.1.2.4, 5.1.2.5, 5.1.2.6,
@@ -44,7 +48,7 @@ the relevant API surface.
   that is tested and working, auditors verify these 12 controls
   manually. They are the most likely controls to be automated next.
 
-## Control register
+## Historical verification template register
 
 | control_id | severity | service | why manual | evidence_type |
 |---|---|---|---|---|
