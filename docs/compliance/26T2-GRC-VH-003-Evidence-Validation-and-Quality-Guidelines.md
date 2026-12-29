@@ -260,16 +260,26 @@ Escalate evidence for review when a collector is missing, results are incomplete
 
 Record the affected control, source references, limitation, required reviewer and evidence needed to resolve it. Revalidate after relevant changes.
 
-Preserve existing project statuses:
+Control metadata uses `ready`, `deferred`, `blocked`, `manual`, and `not_started`. The scan result records what happened for that control in a particular scan.
 
-- Metadata: `ready`, `deferred`, `blocked`, `manual`, `not_started`.
-- Scan results: `pending`, `passed`, `failed`, `error`, `skipped`.
+| Scan result | Meaning |
+| --- | --- |
+| `passed` | Conclusive evidence shows the control is met. |
+| `failed` | Conclusive evidence shows the control is unmet. |
+| `indeterminate` | The policy could not decide whether the control was met. Use the reason to direct the follow-up. |
+| `not_assessable` | The control is marked `manual` and requires a person's assessment. |
+| `skipped` | The scan did not run the automated check, for example because the control is deferred. |
+| `error` | Evidence collection or evaluation failed, or the policy returned an invalid result. |
+| `pending` | The scan has yet to record a final outcome for the control. |
 
-The automated worker dispatches ready controls and records non-ready controls as skipped. Where collection and policy evaluation complete successfully, the compliance result can be passed or failed; collection or evaluation problems remain distinguishable through error outcomes, while skipped outcomes identify controls not evaluated.
+For `indeterminate` results, use the stored reason to guide review.
 
-Manual-verification records exist, but the inspected path does not implement a combined “compliant with review” outcome.
+- `evidence_unavailable` means the evidence needed to decide is missing, incomplete, or malformed. Record which evidence is needed and arrange to collect it.
+- `needs_review` means the evidence is available and a person needs to judge it. Record the decision needed and the supporting evidence, for example whether an MFA exclusion is documented.
 
-VH-003 does not introduce `compliant_with_review` or any other runtime status. Record unresolved validation needs using existing review mechanisms and supporting documentation.
+Only `passed` and `failed` count toward the compliance score. Record manual verification and unresolved evidence issues through the existing review mechanisms and supporting documentation.
+
+See the [policy result contract](../engine/policy-result-contract.md) for the result definitions and the [TEAM-022 control status list](control-status-list.md) for per-control details.
 
 ## 12. Reference cases
 
