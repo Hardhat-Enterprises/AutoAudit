@@ -40,6 +40,10 @@ This document provides a comprehensive overview of all 140 controls in the CIS M
 - **Not Started** - No collector implemented yet
 - **N/A** - Truly manual, no collector needed
 
+**Verified:**
+- **Verified** - The control passes with the correct evidence on a real tenant. "Implemented" means the collector and policy exist. It does not mean verified.
+- Source-level review notes (checked against the CIS audit steps, not yet on a tenant) are in `docs/compliance/26T3-GRC-Control-Verification-Notes-Batch-*.md`.
+
 ---
 
 ## Section 1: Microsoft 365 Admin Center
